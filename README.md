@@ -7,11 +7,11 @@
 
 ## Team Members (Balanced Core Engine + `raylib` UI Ownership)
 Every member contributes to **both** the pure C++ Core Engine and the `raylib` Design/UI layer, scaled to their skill level:
-- **Ahmed Ismail** *(Advanced CP)* — Core: Generator, Carver & Step-by-Step Logical Solver · UI: `raylib` App Shell & Scrollable Solver Log
-- **Kareem Mohammed** *(Intermediate)* — Core: Sudoku Rule Validation, Moves/Erase & Hint Engine · UI: Crosshair/Same-Digit Cell Highlights & Feedback Toast
-- **Omar Mohamed** *(Intermediate)* — Core: Win Check, Input Validators & Event Controller · UI: Focused Text Input Boxes & Interactive Number Pad/Actions
-- **Mostafa Al Zarka** *(Beginner)* — Core: Coordinate/Lock Helpers & Stats Reset · UI: Reusable Rounded Buttons, Start Screen & 9×9 Grid Borders/Labels
-- **Abdrahman Abukhalil** *(Beginner)* — Core: 2D-Array Board Utilities & Range Check · UI: Top Stats Header Bar & Victory/Exit Modals *(+ QA, Report & Demo Lead)*
+- **Ahmed Ismail** — Core: Generator, Carver & Step-by-Step Logical Solver · UI: `raylib` App Shell & Scrollable Solver Log
+- **Kareem Mohammed** — Core: Sudoku Rule Validation, Moves/Erase & Hint Engine · UI: Crosshair/Same-Digit Cell Highlights & Feedback Toast
+- **Omar Mohamed**  — Core: Win Check, Input Validators & Event Controller · UI: Focused Text Input Boxes & Interactive Number Pad/Actions
+- **Mostafa Al Zarka**  — Core: Coordinate/Lock Helpers & Stats Reset · UI: Reusable Rounded Buttons, Start Screen & 9×9 Grid Borders/Labels
+- **Abdrahman Abukhalil**  — Core: 2D-Array Board Utilities & Range Check · UI: Top Stats Header Bar & Victory/Exit Modals *(+ QA, Report & Demo Lead)*
 
 ## Project Documentation
 - [Product Requirements Document (PRD) & Team Task Split](docs/sudoku_prd.md)
