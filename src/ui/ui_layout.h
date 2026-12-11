@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_layout.h
- * Owner: Mostafa Al Zarka (Beginner)
+ * Owner: Mostafa Al Zarka
  * Layer: Phase 2 raylib UI — Reusable Buttons, Start Screen & 9x9 Grid Structure
  *
  * Dependencies:

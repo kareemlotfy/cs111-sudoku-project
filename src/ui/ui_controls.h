@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_controls.h
- * Owner: Omar Mohamed (Intermediate)
+ * Owner: Omar Mohamed
  * Layer: Phase 2 raylib UI — Interactive Input Boxes, Number Pad & Event Controller
  *
  * Dependencies:

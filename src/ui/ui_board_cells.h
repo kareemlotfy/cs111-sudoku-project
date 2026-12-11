@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_board_cells.h
- * Owner: Kareem Mohammed (Intermediate)
+ * Owner: Kareem Mohammed
  * Layer: Phase 2 raylib UI — Crosshair/Same-Digit Cell Highlights, Digits & Feedback Toast
  *
  * Dependencies:

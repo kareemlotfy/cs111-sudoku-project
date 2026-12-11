@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_app_solver.h
- * Owner: Ahmed Ismail (Very Advanced - CP)
+ * Owner: Ahmed Ismail
  * Layer: Phase 2 raylib UI — Window/Font Lifecycle & Scrollable Step-by-Step Solver Log Panel
  *
  * Dependencies:

@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/win_and_input.cpp
- * Owner: Omar Mohamed (Intermediate)
+ * Owner: Omar Mohamed
  * Layer: Core Engine — Win Check & Input Validation Implementations (NO raylib, NO cin/cout)
  *
  * Dependencies:

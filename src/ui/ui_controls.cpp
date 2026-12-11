@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_controls.cpp
- * Owner: Omar Mohamed (Intermediate)
+ * Owner: Omar Mohamed
  * Layer: Phase 2 raylib UI — Implementations
  *
  * Dependencies:

@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_header_modals.cpp
- * Owner: Abdrahman Abukhalil (Beginner)
+ * Owner: Abdrahman Abukhalil
  * Layer: Phase 2 raylib UI — Implementations
  *
  * Dependencies:

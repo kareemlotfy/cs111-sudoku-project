@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/cell_helpers.h
- * Owner: Mostafa Al Zarka (Beginner)
+ * Owner: Mostafa Al Zarka
  * Layer: Core Engine — Coordinate, Lock & Stats Declarations (NO raylib, NO cin/cout, NO globals)
  *
  * Dependencies:

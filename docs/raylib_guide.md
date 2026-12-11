@@ -1,7 +1,7 @@
 # Complete `raylib` Learning & Reference Guide (C / C++)
 
 > [!NOTE]
-> This guide explains **how `raylib` works**, **how to set it up**, and **every `raylib` function you need** to build a modern desktop GUI in C++—written specifically for CS111 students (beginners and intermediate alike). It contains **no Sudoku project code**; it is a pure library manual and reference.
+> This guide explains **how `raylib` works**, **how to set it up**, and **every `raylib` function you need** to build a modern desktop GUI in C++—written specifically for CS111 students. It contains **no Sudoku project code**; it is a pure library manual and reference.
 
 ---
 

@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_board_cells.cpp
- * Owner: Kareem Mohammed (Intermediate)
+ * Owner: Kareem Mohammed
  * Layer: Phase 2 raylib UI — Implementations
  *
  * Dependencies:

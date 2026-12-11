@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_layout.cpp
- * Owner: Mostafa Al Zarka (Beginner)
+ * Owner: Mostafa Al Zarka
  * Layer: Phase 2 raylib UI — Implementations
  *
  * Dependencies:

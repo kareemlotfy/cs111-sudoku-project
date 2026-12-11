@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/rules_and_hints.h
- * Owner: Kareem Mohammed (Intermediate)
+ * Owner: Kareem Mohammed
  * Layer: Core Engine — Rules, Moves, Erase & Hint Declarations (NO raylib, NO cin/cout, NO globals)
  *
  * Dependencies:

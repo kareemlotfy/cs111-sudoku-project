@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/generator_solver.h
- * Owner: Ahmed Ismail (Very Advanced - CP)
+ * Owner: Ahmed Ismail
  * Layer: Core Engine — Random Generator, Carver & Step-by-Step Logical Solver (NO raylib, NO cin/cout, NO globals)
  *
  * Dependencies:

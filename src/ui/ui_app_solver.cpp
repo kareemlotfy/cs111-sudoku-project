@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_app_solver.cpp
- * Owner: Ahmed Ismail (Very Advanced - CP)
+ * Owner: Ahmed Ismail
  * Layer: Phase 2 raylib UI — Implementations
  *
  * Dependencies:

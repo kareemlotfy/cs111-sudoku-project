@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/board_utils.cpp
- * Owner: Abdrahman Abukhalil (Beginner)
+ * Owner: Abdrahman Abukhalil
  * Layer: Core Engine — Base Utility Implementations (NO raylib, NO cin/cout)
  *
  * Dependencies:

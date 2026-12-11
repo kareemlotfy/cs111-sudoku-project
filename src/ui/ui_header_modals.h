@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/ui/ui_header_modals.h
- * Owner: Abdrahman Abukhalil (Beginner)
+ * Owner: Abdrahman Abukhalil
  * Layer: Phase 2 raylib UI — Top Stats Header Bar & Victory/Exit Modals
  *
  * Dependencies:

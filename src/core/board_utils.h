@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/board_utils.h
- * Owner: Abdrahman Abukhalil (Beginner)
+ * Owner: Abdrahman Abukhalil
  * Layer: Core Engine — Base Utility Declarations (NO raylib, NO cin/cout, NO globals)
  *
  * Dependencies:

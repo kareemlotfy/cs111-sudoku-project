@@ -1,6 +1,6 @@
-﻿/*
+/*
  * File: src/core/generator_solver.cpp
- * Owner: Ahmed Ismail (Very Advanced - CP)
+ * Owner: Ahmed Ismail
  * Layer: Core Engine — Generator, Carver & Step-by-Step Logical Solver Implementations
  *
  * Dependencies:
