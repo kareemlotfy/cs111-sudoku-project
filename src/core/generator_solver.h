@@ -1,6 +1,6 @@
 #ifndef GENERATOR_SOLVER_H
 #define GENERATOR_SOLVER_H
-
+#include "board_utils.h"
 #include <string>
 
 /*
@@ -17,5 +17,5 @@
  *   3. findNextLogicalStep(const board[9][9], outRow, outCol, outVal, outReason by ref) -> bool
  *   4. applyLogicalStep(board[9][9], stepNum, outLogEntry, outRow, outCol by ref) -> bool
  */
-
+void generateFullBoard(int grid[SIZE][SIZE]);
 #endif
