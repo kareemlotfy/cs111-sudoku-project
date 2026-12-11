@@ -1,16 +1,15 @@
+#ifndef GENERATOR_SOLVER_H
+#define GENERATOR_SOLVER_H
+
+#include <string>
+
 /*
  * File: src/core/generator_solver.h
  * Owner: Ahmed Ismail
  * Layer: Core Engine — Random Generator, Carver & Step-by-Step Logical Solver (NO raylib, NO cin/cout, NO globals)
  *
- * Dependencies:
+ * Dependencies Included:
  *   - <string>
- *   - board_utils.h     (Abdrahman — initializeBoard, copyBoard, countEmptyCells, isEmptyCountInRange)
- *   - rules_and_hints.h (Kareem — isValidPlacement)
- *
- * Used By:
- *   - src/ui/ui_controls.cpp (Omar)
- *   - src/main.cpp           (Omar)
  *
  * Functions to Declare Here:
  *   1. generateCompleteBoard(solution[9][9]) -> bool
@@ -18,3 +17,5 @@
  *   3. findNextLogicalStep(const board[9][9], outRow, outCol, outVal, outReason by ref) -> bool
  *   4. applyLogicalStep(board[9][9], stepNum, outLogEntry, outRow, outCol by ref) -> bool
  */
+
+#endif

@@ -1,17 +1,13 @@
+#ifndef BOARD_UTILS_H
+#define BOARD_UTILS_H
+
 /*
  * File: src/core/board_utils.h
  * Owner: Abdrahman Abukhalil
  * Layer: Core Engine — Base Utility Declarations (NO raylib, NO cin/cout, NO globals)
  *
- * Dependencies:
- *   - None (Base Layer — depends on no other project headers!)
- *
- * Used By:
- *   - src/core/win_and_input.cpp    (Omar)
- *   - src/core/generator_solver.cpp (Ahmed)
- *   - src/ui/ui_controls.cpp        (Omar)
- *   - src/ui/ui_header_modals.cpp   (Abdrahman)
- *   - src/main.cpp                  (Omar)
+ * Dependencies Included: None (Base Layer)
+ * Dependency Functions Called: None
  *
  * Functions to Declare Here:
  *   1. initializeBoard(board[9][9], isGiven[9][9]) -> void
@@ -19,3 +15,5 @@
  *   3. countEmptyCells(const board[9][9]) -> int
  *   4. isEmptyCountInRange(count by value) -> bool  // checks 40..81
  */
+
+#endif
