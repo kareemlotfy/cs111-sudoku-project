@@ -14,14 +14,14 @@
  */
 
 #include "board_utils.h"
+#include "generator_solver.h"
+#include <cstring>
 
 void initializeBoard(int board[SIZE][SIZE], bool isGiven[SIZE][SIZE]) {
-    for (int r = 0; r < SIZE; r++) {
-        for (int c = 0; c < SIZE; c++) {
-            board[r][c] = 0;
-            isGiven[r][c] = false;
-        }
-    }
+    memset(board, 0, sizeof(int) * SIZE * SIZE);
+    memset(isGiven, false, sizeof(bool) * SIZE * SIZE);
+
+    generateCompleteBoard(board);
 }
 
 int getBoxIndex(int row, int col) {
