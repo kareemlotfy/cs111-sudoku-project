@@ -21,3 +21,133 @@
  *   - erasePlayerCell (calls isCellEditable)
  *   - provideHint (calls isValidPlacement if checking candidate safety)
  */
+
+bool isValidPlacement(const int board[9][9], int row, int col, int val, std::string &conflictMsg)
+{
+    if (!isValidCoordAndValue(row, col, val))
+    {
+        conflictMsg = "Invalid row, column, or value.";
+        return false;
+    }
+    for (int c = 0; c < 9; c++)
+    {
+        if (c == col)
+            continue; // skip the cell itself
+        if (board[row][c] == val)
+        {
+            conflictMsg = "Conflict: number already exists in this row.";
+            return false;
+        }
+    }
+    for (int r = 0; r < 9; r++)
+    {
+        if (r == row)
+            continue; // skip the cell itself
+        if (board[r][col] == val)
+        {
+            conflictMsg = "Conflict: number already exists in this column.";
+            return false;
+        }
+    }
+    // get the top left corner of the box
+    int boxStartRow = (row / 3) * 3;
+    int boxStartCol = (col / 3) * 3;
+
+    for (int r = boxStartRow; r < boxStartRow + 3; r++)
+    {
+        for (int c = boxStartCol; c < boxStartCol + 3; c++)
+        {
+            if (r == row && c == col)
+                continue; // skip the cell itself
+            if (board[r][c] == val)
+            {
+                conflictMsg = "Conflict: number already exists in this 3x3 box.";
+                return false;
+            }
+        }
+    }
+
+    conflictMsg = "";
+    return true;
+}
+bool applyPlayerMove(int board[9][9], const bool isGiven[9][9], int row, int col, int val, int &moveCount, std::string &feedbackMsg)
+{
+    // Check if this a valid number, row and column.
+    if (!isValidCoordAndValue(row, col, val))
+    {
+        feedbackMsg = "Row/Col must be 0-8 and value 1-9.";
+        return false;
+    }
+    // Check if this cell can be edited.
+    if (!isCellEditable(isGiven, row, col))
+    {
+        feedbackMsg = "Cannot overwrite a given clue.";
+        return false;
+    }
+    // Check if this value is valid, not already available in a row,column or box. Returns the feedbackMsg as it is a call by ref argument.
+    if (!isValidPlacement(board, row, col, val, feedbackMsg))
+    {
+        return false;
+    }
+
+    // If it passed all previous conditions, so it is a valid play. Apply the play
+    board[row][col] = val;
+    moveCount++;
+    feedbackMsg = "Placed " + std::to_string(val) + ".";
+    return true;
+}
+bool erasePlayerCell(int board[9][9], const bool isGiven[9][9], int row, int col, std::string &feedbackMsg)
+{
+    // Check if this cell can be cleared.
+    if (!isCellEditable(isGiven, row, col))
+    {
+        feedbackMsg = "Cannot erase a given clue or invalid cell.";
+        return false;
+    }
+
+    // Clears the cell.
+    board[row][col] = 0;
+    feedbackMsg = "Cell erased.";
+    return true;
+}
+
+bool provideHint(int board[9][9], const int solution[9][9], const bool isGiven[9][9], int &hintCount, int &outRow, int &outCol, int &outVal, std::string &hintMsg)
+{
+    std:: string dummyMsg="";
+    bool foundBlocked = false;
+    // Check on every row and column in the board.
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            // if there was a row and column empty and ofcourse not from the given cell.
+            if (board[r][c] == 0 && !isGiven[r][c])
+            {
+                // gets the correct value of this found empty cell from the solution board.
+                int candidate = solution[r][c];
+                // check if the candidate is valid, as the user may have entered a valid cell but it conflicts with the solution, so that cell was wrong but valid at the time of input.
+                
+                if (isValidPlacement(board, r, c, candidate, dummyMsg))
+                {
+                    // Inserts the hint in the board.
+                    board[r][c] = candidate;
+                    hintCount++;
+                    outRow = r;
+                    outCol = c;
+                    outVal = candidate;
+                    hintMsg = "Hint: placed " + std::to_string(candidate) + " at (" + std::to_string(r + 1) + ", " + std::to_string(c + 1) + ").";
+                    return true;
+                }
+                else{
+                    foundBlocked = true;
+                }
+            }
+        }
+    }
+    if (foundBlocked){
+        hintMsg = "An earlier move conflicts with the solution! Erase wrong entries first.";
+    }else{
+        hintMsg = "No empty cells left for a hint.";
+    }
+    return false;
+}

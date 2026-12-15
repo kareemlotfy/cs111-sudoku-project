@@ -18,4 +18,9 @@
  *   4. provideHint(board[9][9], const solution[9][9], const isGiven[9][9], hintCount, outRow, outCol, outVal, hintMsg by ref) -> bool
  */
 
+bool isValidPlacement(const int board[9][9], int row, int col, int val, std::string &conflictMsg);
+bool applyPlayerMove(int board[9][9], const bool isGiven[9][9], int row, int col, int val, int &moveCount, std::string &feedbackMsg);
+bool erasePlayerCell(int board[9][9], const bool isGiven[9][9], int row, int col, std::string &feedbackMsg);
+bool provideHint(int board[9][9], const int solution[9][9], const bool isGiven[9][9], int &hintCount, int &outRow, int &outCol, int &outVal, std::string &hintMsg);
+
 #endif
