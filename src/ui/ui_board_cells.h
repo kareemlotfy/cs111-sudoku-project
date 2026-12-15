@@ -20,4 +20,12 @@
  *   2. drawFeedbackToast(bounds, feedbackMsg, isError, font by value) -> void
  */
 
+void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9],
+                                 int selectedRow, int selectedCol,
+                                 int errorRow, int errorCol,
+                                 int hintRow, int hintCol,
+                                 Font font);
+
+void drawFeedbackToast(Rectangle bounds, std::string feedbackMsg, bool isError, Font font);
+
 #endif
