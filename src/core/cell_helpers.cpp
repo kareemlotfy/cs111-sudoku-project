@@ -37,7 +37,7 @@ bool isCellEditable(const bool isGiven[9][9], int row, int col) {
     // Check the bounds FIRST: reading isGiven[9][0] or isGiven[-1][3] would
     // read memory outside the array and could crash the game.
     // Inside the board: editable only if it is NOT a given clue.
-    if (isGiven == true){
+    if (isGiven[9][9] == true){
         return false;
 
     }
