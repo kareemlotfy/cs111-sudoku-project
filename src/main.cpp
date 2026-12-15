@@ -6,13 +6,13 @@
 #include "core/generator_solver.h"
 
 // Phase 2 (raylib GUI) includes:
-// #include "raylib.h"
-// #include "ui/ui_theme.h"
-// #include "ui/ui_app_solver.h"
-// #include "ui/ui_layout.h"
-// #include "ui/ui_board_cells.h"
-// #include "ui/ui_controls.h"
-// #include "ui/ui_header_modals.h"
+#include "raylib.h"
+#include "ui/ui_theme.h"
+#include "ui/ui_app_solver.h"
+#include "ui/ui_layout.h"
+#include "ui/ui_board_cells.h"
+#include "ui/ui_controls.h"
+#include "ui/ui_header_modals.h"
 
 #include <iostream>
 #include <string>
