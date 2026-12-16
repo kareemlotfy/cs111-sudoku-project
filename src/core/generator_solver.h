@@ -16,5 +16,7 @@
  *   3. findNextLogicalStep(const board[9][9], outRow, outCol, outVal, outReason by ref) -> bool
  *   4. applyLogicalStep(board[9][9], stepNum, outLogEntry, outRow, outCol by ref) -> bool
  */
-void generateCompleteBoard(int board[SIZE][SIZE]);
+void generateCompleteBoard(int solution[SIZE][SIZE]);
+void createPuzzle(int solution[SIZE][SIZE], int board[SIZE][SIZE], bool isGiven[SIZE][SIZE], int emptyTarget);
+
 #endif
