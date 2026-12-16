@@ -77,9 +77,9 @@ void printBoard(const int board[9][9])
 
 int main()
 {
-    int board[9][9];
-    int solution[9][9];
-    bool isGiven[9][9];
+    int board[SIZE][SIZE];
+    int solution[SIZE][SIZE];
+    bool isGiven[SIZE][SIZE];
 
     string rawInput;
     string playerName;

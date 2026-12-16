@@ -24,9 +24,9 @@
  *       * isEmptyCountInRange(emptyTarget)
  *
  * Functions to Implement Here:
- *   - generateCompleteBoard ()
+ *   - generateCompleteBoard (solution)
  *   - createPuzzle (calls copyBoard, isEmptyCountInRange, countEmptyCells, findNextLogicalStep)
- *   - findNextLogicalStep ()
+ *   - findNextLogicalStep (board)
  *   - applyLogicalStep (calls findNextLogicalStep)
  */
 
@@ -48,16 +48,17 @@ using namespace std;
 namespace {
 
 // Clears the board and all bitmasks back to 0 before generating a fresh board
-void reset(int row[SIZE], int col[SIZE], int box[SIZE]) {
+void reset(int solution[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE]) {
     memset(row, 0, sizeof(int) * SIZE);
     memset(col, 0, sizeof(int) * SIZE);
     memset(box, 0, sizeof(int) * SIZE);
+    memset(solution, 0, sizeof(int) * SIZE * SIZE);
 }
 
 // Step 1: Fill diagonal boxes (0, 4, 8) with random permutations of 1..9
 // Uses the shared BOX[][2] coordinates from board_utils.h
 // These 3 boxes share zero rows or columns, so they never conflict with each other
-void seedDiagonalBoxes(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE], mt19937& rng) {
+void seedDiagonalBoxes(int solution[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE], mt19937& rng) {
     int nums[9] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
 
     for (int b = 0; b <= 8; b += 4) { // b = 0 (top-left), 4 (center), 8 (bottom-right)
@@ -70,7 +71,7 @@ void seedDiagonalBoxes(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int 
         // Traverse the 3x3 box (3 steps down, 3 steps right)
         for (int r = rw; r < rw + 3; r++) {
             for (int c = cl; c < cl + 3; c++) {
-                board[r][c] = nums[i];
+                solution[r][c] = nums[i];
                 int bit = (1 << nums[i]); // Create bitmask for digit nums[i]
 
                 // Mark digit as used in its row, column, and box
@@ -85,7 +86,7 @@ void seedDiagonalBoxes(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int 
 
 // Step 2: Fill the remaining 54 empty cells using randomized bitmask backtracking
 // Starts at idx = 3 because cells 0, 1, 2 are already filled by Box 0
-bool fillRemainingCells(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE], mt19937& rng, int idx = 3) {
+bool fillRemainingCells(int solution[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE], mt19937& rng, int idx = 3) {
     if (idx == 81) return true; // Base case: all 81 cells are filled
 
     int r = idx / 9;                  // Current row (0..8)
@@ -93,8 +94,8 @@ bool fillRemainingCells(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int
     int b = getBoxIndex(r, c);    // Current 3x3 box index (0..8)
 
     // Skip cells already filled by the diagonal boxes
-    if (board[r][c] != 0) {
-        return fillRemainingCells(board, row, col, box, rng, idx + 1);
+    if (solution[r][c] != 0) {
+        return fillRemainingCells(solution, row, col, box, rng, idx + 1);
     }
 
     // Combine used digits across row, col, and box; invert (~) to get free digits;
@@ -111,12 +112,12 @@ bool fillRemainingCells(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int
         free ^= bit;                     // Clear the extracted bit
     }
 
-    // Randomize valid candidates so every run generates a unique board
+    // Randomize valid candidates so every run generates a unique solution
     shuffle(cand, cand + cnt, rng);
 
     // Try each valid candidate recursively
     for (int i = 0; i < cnt; i++) {
-        board[r][c] = cand[i];
+        solution[r][c] = cand[i];
         int bit = 1 << cand[i];
 
         // Place digit: turn ON its bit in row, col, and box masks
@@ -124,10 +125,10 @@ bool fillRemainingCells(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int
         col[c] |= bit;
         box[b] |= bit;
 
-        if (fillRemainingCells(board, row, col, box, rng, idx + 1)) return true;
+        if (fillRemainingCells(solution, row, col, box, rng, idx + 1)) return true;
 
         // Backtrack: reset cell and turn OFF its bit using XOR (^=)
-        board[r][c] = 0;
+        solution[r][c] = 0;
         row[r] ^= bit;
         col[c] ^= bit;
         box[b] ^= bit;
@@ -140,13 +141,13 @@ bool fillRemainingCells(int board[SIZE][SIZE], int row[SIZE], int col[SIZE], int
 
 // Public contract exposed in generator_solver.h
 // Orchestrates Stage 1 with purely local state (zero globals, zero I/O)
-void generateCompleteBoard(int board[SIZE][SIZE]) {
+void generateCompleteBoard(int solution[SIZE][SIZE], int row[SIZE], int col[SIZE], int box[SIZE]) {
     random_device rd;
     mt19937 rng(rd());
 
     // Local bitmasks tracking used digits (bits 1..9) per row, column, and 3x3 box
-    int row[SIZE], col[SIZE], box[SIZE];
-
-    seedDiagonalBoxes(board, row, col, box, rng);
-    fillRemainingCells(board, row, col, box, rng);
+    
+    reset(solution, row, col, box);
+    seedDiagonalBoxes(solution, row, col, box, rng);
+    fillRemainingCells(solution, row, col, box, rng);
 }
