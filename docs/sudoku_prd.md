@@ -77,7 +77,7 @@ Build a sleek, crash-free C++ desktop 9×9 Sudoku application styled after moder
 - Launch into a modern **Start Screen** displaying:
   - Game title and concise Sudoku rules & controls (click a cell, type `1–9` or use the on-screen number pad, erase, Hint, Step-by-Step Solver).
   - A **Player Name** text input box (rejects blank/whitespace-only names with an inline red error message).
-  - Difficulty / Empty-Cell selector: presets inside `[40, 81]` (**Easy: 40**, **Medium: 48**, **Hard: 55**) plus a **Custom** numeric text box strictly validated within `40–81`.
+  - Difficulty / Empty-Cell selector: presets inside `[40, 64]` (**Easy: 40**, **Medium: 48**, **Hard: 55**) plus a **Custom** numeric text box strictly validated within `40–64`.
   - A prominent **Start Game** button.
 - During gameplay, display the player's name and live stats (remaining empty cells, moves, hints used) persistently in the top header bar.
 
@@ -88,7 +88,7 @@ Build a sleek, crash-free C++ desktop 9×9 Sudoku application styled after moder
 - Keep the complete solution in a separate read-only `solution[9][9]` array (used for carving and Hints, never revealed during normal play).
 
 ### FR-3: Puzzle Creation by Cell Removal *(4 pts)*
-- Copy `solution[9][9]` into `board[9][9]` and randomly remove cells so the **empty cell count is strictly within `[40, 81]`**.
+- Copy `solution[9][9]` into `board[9][9]` and randomly remove cells so the **empty cell count is strictly within `[40, 64]`**.
 - Record all remaining clues in `isGiven[9][9]` (`true` = locked starting clue, `false` = player-editable cell).
 - During carving for standard/challenge puzzles, verify the resulting puzzle remains **logically solvable without guessing** so the Step-by-Step Solver (BR-3) can solve it cleanly.
 
@@ -176,7 +176,7 @@ To match the polish of modern 2026 Sudoku apps while keeping the code 100% clean
 
 ### 6.2 GUI Input Validation (Securing All 15 Points of Component B)
 - **Player Name Text Box:** Accepts printable name characters up to max length (e.g., 24 chars); rejects empty/whitespace-only submission with a clear inline error prompt.
-- **Custom Empty-Cell Text Box:** Accepts typed characters and validates on submit (or live) that the string is purely digits (rejecting letters `abc`, symbols `@#$`, negatives `-5`, decimals `45.5`) and strictly within `[40, 81]`, displaying an explicit error message on failure.
+- **Custom Empty-Cell Text Box:** Accepts typed characters and validates on submit (or live) that the string is purely digits (rejecting letters `abc`, symbols `@#$`, negatives `-5`, decimals `45.5`) and strictly within `[40, 64]`, displaying an explicit error message on failure.
 - **Board Keyboard & Keypad Input:** Only digits `1–9` (plus `Backspace`/`Delete` to erase) are accepted; typing letters/symbols when a cell is selected shows a clear error toast (*"Invalid key: please enter a digit from 1 to 9."*). Attempting to type with no cell selected prompts the player to select a cell first.
 - **Bounds & Window Safety:** Clamp/validate all mouse-to-grid `(row, col)` mappings to `0..8` before touching arrays; handle window close (`X`) cleanly via the Exit Confirmation Modal.
 
@@ -184,8 +184,8 @@ To match the polish of modern 2026 Sudoku apps while keeping the code 100% clean
 
 ```mermaid
 flowchart TD
-    A["Launch raylib Window & Load Modern Font"] --> B["Start Screen: Rules, Player Name & Difficulty (40-81)"]
-    B --> C{"Valid Name & Empty Count (40-81)?"}
+    A["Launch raylib Window & Load Modern Font"] --> B["Start Screen: Rules, Player Name & Difficulty (40-64)"]
+    B --> C{"Valid Name & Empty Count (40-64)?"}
     C -- "No" --> D["Show Inline Red Validation Error"] --> B
     C -- "Yes" --> E["Core Engine: Generate Random 9x9 Solution"]
     E --> F["Core Engine: Carve Puzzle & Build Given Mask"]
@@ -441,7 +441,7 @@ flowchart TD
 | `initializeBoard` | Abdrahman Abukhalil | Core C++ | Resets all 81 cells of `board` to `0` and `isGiven` to `false` | `board[9][9]` (array/ref), `isGiven[9][9]` (array/ref) | `void` |
 | `copyBoard` | Abdrahman Abukhalil | Core C++ | Copies all 81 values from `src[9][9]` to `dest[9][9]` | `src[9][9]` (const array), `dest[9][9]` (array/ref) | `void` |
 | `countEmptyCells` | Abdrahman Abukhalil | Core C++ | Counts how many cells in `board[9][9]` currently equal `0` | `board[9][9]` (const array) | `int` |
-| `isEmptyCountInRange` | Abdrahman Abukhalil | Core C++ | Checks whether requested empty-cell count is strictly within `[40, 81]` | `count` (by value) | `bool` |
+| `isEmptyCountInRange` | Abdrahman Abukhalil | Core C++ | Checks whether requested empty-cell count is strictly within `[40, 64]` | `count` (by value) | `bool` |
 | `drawTopHeaderBar` | Abdrahman Abukhalil | `raylib` UI | Draws modern top bar with Title, Player Name badge, Empty Left, Moves, Hints, New Game & Exit buttons | `playerName` (by value), `emptyLeft`, `moveCount`, `hintCount` (by value), `font` (by value) | `void` |
 | `drawVictoryAndExitModals` | Abdrahman Abukhalil | `raylib` UI | Renders dimmed backdrop (`ColorAlpha`) with Victory summary modal or Exit Confirmation (Yes/No) modal | `screenState`, `playerName`, `moveCount`, `hintCount` (by value), `font` (by value) | `void` |
 
