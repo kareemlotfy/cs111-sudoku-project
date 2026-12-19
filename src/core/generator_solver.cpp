@@ -1,7 +1,7 @@
 #include "generator_solver.h"
 #include "board_utils.h"
 #include <random>
-#include <ctime>
+#include <cstring>
 #include <algorithm>
 #include <random>
 
