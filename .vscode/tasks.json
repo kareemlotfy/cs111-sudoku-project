@@ -27,6 +27,25 @@
                     "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}"
                 }
             },
+            "osx": {
+                "command": "/usr/bin/clang++",
+                "args": [
+                    "-std=c++17",
+                    "src/main.cpp",
+                    "src/core/*.cpp",
+                    "src/ui/*.cpp",
+                    "-I",
+                    "/opt/homebrew/include",
+                    "-L",
+                    "/opt/homebrew/lib",
+                    "-o",
+                    "${workspaceFolder}/sudoku",
+                    "-lraylib"
+                ],
+                "options": {
+                    "cwd": "${workspaceFolder}"
+                }
+            },
             "group": {
                 "kind": "build",
                 "isDefault": true
