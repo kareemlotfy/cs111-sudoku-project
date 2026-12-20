@@ -3,7 +3,7 @@
 #include <random>
 #include <cstring>
 #include <algorithm>
-#include <random>
+#include <string>
 
 /*
  * File: src/core/generator_solver.cpp
@@ -58,9 +58,39 @@ void createCandidates(int board[SIZE][SIZE]) {
     for (int r = 0; r < SIZE; r++) {
         for (int c = 0; c < SIZE; c++) {
             if (board[r][c] == 0) {
-                int b = (r / 3) * 3 + (c / 3);
+                int b = getBoxIndex(r, c);
                 int free = ~(boardRow[r] | boardCol[c] | boardBox[b]) & 0x3FE;
                 cand[r][c] = free;
+            } else {
+                cand[r][c] = 0;
+            }
+        }
+    }
+}
+
+void createCandidatesStep(int board[SIZE][SIZE]) {
+    int row[SIZE], col[SIZE], box[SIZE];
+    memset(row, 0, sizeof(int) * SIZE);
+    memset(col, 0, sizeof(int) * SIZE);
+    memset(box, 0, sizeof(int) * SIZE);
+
+    for (int r = 0; r < SIZE; r++) {
+        for (int c = 0; c < SIZE; c++) {
+            if (board[r][c] != 0) {
+                int bit = 1 << board[r][c];
+                int b = getBoxIndex(r, c);
+                row[r] |= bit;
+                col[c] |= bit;
+                box[b] |= bit;
+            }
+        }
+    }
+
+    for (int r = 0; r < SIZE; r++) {
+        for (int c = 0; c < SIZE; c++) {
+            if (board[r][c] == 0) {
+                int b = getBoxIndex(r, c);
+                cand[r][c] = ~(row[r] | col[c] | box[b]) & 0x3FE;
             } else {
                 cand[r][c] = 0;
             }
@@ -112,12 +142,16 @@ bool updateCandBox(int invBit, int box) {
     return changes;
 }
 
-bool nakedSingle(int& emptyCells) {
+bool nakedSingle(int& emptyCells, int* outR = nullptr, int* outC = nullptr, int* outV = nullptr, string* outReason = nullptr) {
     for (int r = 0; r < SIZE; r++) {
         for (int c = 0; c < SIZE; c++) {
             if (__builtin_popcount(cand[r][c]) == 1) {
                 int bit = cand[r][c];
-                int b = (r / 3) * 3 + (c / 3);
+                if (outR) *outR = r;
+                if (outC) *outC = c;
+                if (outV) *outV = __builtin_ctz(bit);
+                if (outReason) *outReason = "Naked Single";
+                int b = getBoxIndex(r, c);
                 bit = ~bit;
                 updateCandRow(bit, r);
                 updateCandCol(bit, c);
@@ -130,8 +164,8 @@ bool nakedSingle(int& emptyCells) {
     return false;
 }
 
-bool hiddenSingle(int& emptyCells) {
-    // Check row
+bool hiddenSingle(int& emptyCells, int* outR = nullptr, int* outC = nullptr, int* outV = nullptr, string* outReason = nullptr) {
+    // Check rows
     for (int r = 0; r < SIZE; r++) {
         for (int d = 1; d <= SIZE; d++) {
             int bit = 1 << d;
@@ -145,6 +179,11 @@ bool hiddenSingle(int& emptyCells) {
                 if (cnt > 1) break;
             }
             if (cnt == 1) {
+                if (outR) *outR = r;
+                if (outC) *outC = lastC;
+                if (outV) *outV = d;
+                if (outReason) *outReason = "Hidden Single (Row)";
+
                 bit = ~bit;
                 int b = (r / 3) * 3 + (lastC / 3);
                 updateCandRow(bit, r);
@@ -171,6 +210,11 @@ bool hiddenSingle(int& emptyCells) {
                 if (cnt > 1) break;
             }
             if (cnt == 1) {
+                if (outR) *outR = lastR;
+                if (outC) *outC = c;
+                if (outV) *outV = d;
+                if (outReason) *outReason = "Hidden Single (Column)";
+
                 bit = ~bit;
                 int b = (lastR / 3) * 3 + (c / 3);
                 updateCandRow(bit, lastR);
@@ -201,6 +245,11 @@ bool hiddenSingle(int& emptyCells) {
                 if (cnt > 1) break;
             }
             if (cnt == 1) {
+                if (outR) *outR = lastR;
+                if (outC) *outC = lastC;
+                if (outV) *outV = d;
+                if (outReason) *outReason = "Hidden Single (Box)";
+
                 bit = ~bit;
                 updateCandRow(bit, lastR);
                 updateCandCol(bit, lastC);
@@ -228,7 +277,7 @@ bool hasPair(int masks[SIZE], int n, int& idx1, int& idx2) {
     return false;
 }
 
-bool nakedPair() {
+bool nakedPair(string* outLog = nullptr) {
     int masks[SIZE], lastRows[SIZE], lastCols[SIZE], n;
     bool changes = false;
     for (int r = 0; r < SIZE; r++) {
@@ -250,7 +299,17 @@ bool nakedPair() {
                 cand[r][c] &= invMask;
                 if (cand[r][c] != before) changes = true;
             }
-            if (changes) return true;
+            if (changes) {
+                if (outLog) {
+                    int d1 = __builtin_ctz(masks[c1]);
+                    int d2 = __builtin_ctz(masks[c1] ^ (1 << d1));
+                    *outLog = "Naked Pair {" + to_string(d1) + "," + to_string(d2) + "} in Row "
+                            + to_string(r + 1) + " (cols " + to_string(lastCols[c1] + 1) + ","
+                            + to_string(lastCols[c2] + 1) + ") eliminates them from the rest of Row "
+                            + to_string(r + 1);
+                }
+                return true;
+            }
         }
     }
 
@@ -272,7 +331,17 @@ bool nakedPair() {
                 cand[r][c] &= invMask;
                 if (cand[r][c] != before) changes = true;
             }
-            if (changes) return true;
+            if (changes){
+                if (outLog) {
+                    int d1 = __builtin_ctz(masks[r1]);
+                    int d2 = __builtin_ctz(masks[r1] ^ (1 << d1));
+                    *outLog = "Naked Pair {" + to_string(d1) + "," + to_string(d2) + "} in Col "
+                            + to_string(c + 1) + " (rows " + to_string(lastRows[r1] + 1) + ","
+                            + to_string(lastRows[r2] + 1) + ") eliminates them from the rest of Col "
+                            + to_string(c + 1);
+                }
+                return true;
+            }
         }
     }
 
@@ -300,7 +369,16 @@ bool nakedPair() {
                 }
             }
 
-            if (changes) return true;
+            if (changes) {
+                if (outLog) {
+                    int d1 = __builtin_ctz(masks[i1]);
+                    int d2 = __builtin_ctz(masks[i1] ^ (1 << d1));
+                    *outLog = "Naked Pair {" + to_string(d1) + "," + to_string(d2) + "} in Box "
+                            + to_string(b + 1) + " eliminates them from the rest of Box "
+                            + to_string(b + 1);
+                }
+                return true;
+            }
         }
     }
     return false;
@@ -347,7 +425,7 @@ int hasParallelCol(int bit, int c, int r1, int r2) {
     return -1;
 }
 
-bool xWing() {
+bool xWing(string* outLog = nullptr) {
     // check parallel row
     bool changes = false;
     for (int r = 0; r < SIZE; r++) {
@@ -377,7 +455,15 @@ bool xWing() {
                 cand[r2][c1] |= bit;
                 cand[r][c2] |= bit;
                 cand[r2][c2] |= bit;
-                if (changes) return true;
+                if (changes) {
+                    if (outLog) {
+                        *outLog = "X-Wing for " + to_string(d) + " in Rows (" + to_string(r + 1) + ","
+                                + to_string(r2 + 1) + ") & Cols (" + to_string(c1 + 1) + "," + to_string(c2 + 1)
+                                + ") eliminates " + to_string(d) + " from other cells in Cols ("
+                                + to_string(c1 + 1) + "," + to_string(c2 + 1) + ")";
+                    }
+                    return true;
+                }
             }
             
         }
@@ -412,7 +498,15 @@ bool xWing() {
                 cand[r2][c] |= bit;
                 cand[r1][c2] |= bit;
                 cand[r2][c2] |= bit;
-                if (changes) return true;
+                if (changes) {
+                    if (outLog) {
+                        *outLog = "X-Wing for " + to_string(d) + " in Cols (" + to_string(c + 1) + ","
+                                + to_string(c2 + 1) + ") & Rows (" + to_string(r1 + 1) + "," + to_string(r2 + 1)
+                                + ") eliminates " + to_string(d) + " from other cells in Rows ("
+                                + to_string(r1 + 1) + "," + to_string(r2 + 1) + ")";
+                    }
+                    return true;
+                }
             }
             
         }
@@ -672,7 +766,7 @@ void generateCompleteBoard(int solution[SIZE][SIZE]) {
 // in random order, verifying after each removal that the puzzle still has 1 unique solution.
 void createPuzzle(int solution[SIZE][SIZE], int board[SIZE][SIZE], bool isGiven[SIZE][SIZE], int emptyTarget) {
     const int MAX_ATTEMPTS = 10;
-    int bestBoard[SIZE][SIZE];
+    int bestBoard[SIZE][SIZE], bestSolution[SIZE][SIZE];
     bool bestIsGiven[SIZE][SIZE];
     int bestEmpty = -1;
 
@@ -695,11 +789,73 @@ void createPuzzle(int solution[SIZE][SIZE], int board[SIZE][SIZE], bool isGiven[
         if (dug > bestEmpty) {
             bestEmpty = dug;
             copyBoard(board, bestBoard);
+            copyBoard(solution, bestSolution);
             memcpy(bestIsGiven, isGiven, sizeof(bestIsGiven));
+            
         }
     }
 
     // Fallback: return the closest valid puzzle we managed to dig
+    copyBoard(bestSolution, solution);
     copyBoard(bestBoard, board);
     memcpy(isGiven, bestIsGiven, sizeof(bestIsGiven));
+}
+
+bool findNextLogicalStep(int board[SIZE][SIZE], int& outRow, int& outCol, int& outVal, string& outReason) {
+    createCandidatesStep(board);
+
+    int dummyEmpty = 0;
+    for (int r = 0; r < SIZE; r++)
+        for (int c = 0; c < SIZE; c++)
+            if (board[r][c] == 0) dummyEmpty++;
+
+    outRow = -1;
+    outCol = -1;
+    outVal = 0;
+    outReason = "";
+
+    // 1. Naked Single
+    if (nakedSingle(dummyEmpty, &outRow, &outCol, &outVal, &outReason)) {
+        return true;
+    }
+
+    // 2. Hidden Single
+    if (hiddenSingle(dummyEmpty, &outRow, &outCol, &outVal, &outReason)) {
+        return true;
+    }
+
+    // 3. Naked Pair (candidate elimination only — no digit placement)
+    if (nakedPair(&outReason)) {
+        return true;
+    }
+
+    // 4. X-Wing (candidate elimination only — no digit placement)
+    if (xWing(&outReason)) {
+        return true;
+    }
+
+    outReason = "No logical step found";
+    return false;
+}
+
+bool applyLogicalStep(int board[SIZE][SIZE], int stepNum, string& outLogEntry, int& outRow, int& outCol) {
+    int val = 0;
+    string reason;
+
+    if (!findNextLogicalStep(board, outRow, outCol, val, reason)) {
+        outLogEntry = "Step " + to_string(stepNum) + ": " + reason;
+        return false;
+    }
+
+    if (val != 0) {
+        // Naked Single or Hidden Single: place the digit on the board
+        board[outRow][outCol] = val;
+        outLogEntry = "Step " + to_string(stepNum) + ": " + reason
+                    + " | Place " + to_string(val)
+                    + " at (" + to_string(outRow + 1) + ", " + to_string(outCol + 1) + ")";
+    } else {
+        // Naked Pair or X-Wing: this step only eliminates candidates
+        outLogEntry = "Step " + to_string(stepNum) + ": " + reason;
+    }
+    return true;
 }
