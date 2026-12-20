@@ -25,7 +25,7 @@
 // ===========================================================================
 // 1. drawTopHeaderBar — top bar showing title, player name, and live stats.
 // ===========================================================================
-void drawTopHeaderBar(std::string playerName, int emptyLeft, int moveCount, int hintCount, Font font)
+void drawTopHeaderBar(std::string playerName, int emptyLeft, int moveCount, int hintCount, int stepCount, Font font)
 {
     font = getSafeFont(font);
 
@@ -40,10 +40,11 @@ void drawTopHeaderBar(std::string playerName, int emptyLeft, int moveCount, int 
                { bar.x + 20.0f, bar.y + (bar.height - leftSize.y) / 2.0f },
                FONT_SIZE_HEADING, TEXT_SPACING, COLOR_TEXT);
 
-    // Right: Live stats pills/labels
+    // Right: Live stats labels (Empty, Moves, Hints, Solver Steps)
     std::string statsText = "Empty: " + std::to_string(emptyLeft) +
-                            "    |    Moves: " + std::to_string(moveCount) +
-                            "    |    Hints: " + std::to_string(hintCount);
+                            "   |   Moves: " + std::to_string(moveCount) +
+                            "   |   Hints: " + std::to_string(hintCount) +
+                            "   |   Steps: " + std::to_string(stepCount);
     Vector2 statsSize = MeasureTextEx(font, statsText.c_str(), FONT_SIZE_BODY, TEXT_SPACING);
     DrawTextEx(font, statsText.c_str(),
                { bar.x + bar.width - statsSize.x - 20.0f, bar.y + (bar.height - statsSize.y) / 2.0f },
@@ -54,7 +55,7 @@ void drawTopHeaderBar(std::string playerName, int emptyLeft, int moveCount, int 
 // 2. drawVictoryAndExitModals — overlays for VICTORY and CONFIRM_EXIT states.
 // ===========================================================================
 void drawVictoryAndExitModals(ScreenState screenState, std::string playerName,
-                              int moveCount, int hintCount, Font font)
+                              int moveCount, int hintCount, int stepCount, Font font)
 {
     if (screenState != VICTORY && screenState != CONFIRM_EXIT)
     {
@@ -78,7 +79,9 @@ void drawVictoryAndExitModals(ScreenState screenState, std::string playerName,
         std::string greeting = "Well done, " + playerName + "!";
         drawCenteredText(font, greeting.c_str(), cx, card.y + 114.0f, FONT_SIZE_HEADING, COLOR_TEXT);
 
-        std::string summary = "Moves: " + std::to_string(moveCount) + "   |   Hints: " + std::to_string(hintCount);
+        std::string summary = "Moves: " + std::to_string(moveCount) +
+                              "   |   Hints: " + std::to_string(hintCount) +
+                              "   |   Steps: " + std::to_string(stepCount);
         drawCenteredText(font, summary.c_str(), cx, card.y + 170.0f, FONT_SIZE_BODY, COLOR_TEXT_MUTED);
 
         bool hoverPlay = CheckCollisionPointRec(mouse, MODAL_VICTORY_PLAY_AGAIN);

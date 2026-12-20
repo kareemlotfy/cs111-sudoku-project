@@ -75,6 +75,7 @@ int main()
 
     ScreenState screenState = START;
     bool shouldExitApp = false;
+    bool windowCloseHandled = false;
 
     // Right-hand panel layout rectangles
     const Rectangle toastBounds = { 672.0f, 80.0f, 512.0f, 44.0f };
@@ -82,8 +83,22 @@ int main()
     const Rectangle solverLogBounds = { 672.0f, 412.0f, 512.0f, 328.0f };
 
     // 3. Main raylib frame loop
-    while (!WindowShouldClose() && !shouldExitApp)
+    while (!shouldExitApp)
     {
+        // Intercept window 'X' button so PLAYING state shows the Exit Confirmation Modal
+        if (WindowShouldClose() && !windowCloseHandled)
+        {
+            windowCloseHandled = true;
+            if (screenState == PLAYING)
+            {
+                autoSolving = false;
+                screenState = CONFIRM_EXIT;
+            }
+            else
+            {
+                shouldExitApp = true;
+            }
+        }
         // --- Update / Input ---
         if (screenState == START)
         {
@@ -143,7 +158,7 @@ int main()
         {
             ClearBackground(COLOR_BACKGROUND);
 
-            drawTopHeaderBar(playerName, countEmptyCells(board), moveCount, hintCount, uiFont);
+            drawTopHeaderBar(playerName, countEmptyCells(board), moveCount, hintCount, stepCount, uiFont);
 
             // White card fill behind the 9x9 board before drawing cell highlights
             DrawRectangleRounded(BOARD_CARD, 0.04f, 12, COLOR_CARD);
@@ -157,7 +172,7 @@ int main()
             drawNumberPadAndActions(controlsOrigin, GetMousePosition(), notesMode, uiFont);
             drawSolverLogPanel(solverLogBounds, solverLog, logScrollOffset, uiFont);
 
-            drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, uiFont);
+            drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, stepCount, uiFont);
         }
 
         EndDrawing();

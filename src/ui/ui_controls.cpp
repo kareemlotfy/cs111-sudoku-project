@@ -455,8 +455,13 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
         Rectangle gridRect = { (float)GRID_X, (float)GRID_Y, 9.0f * CELL_SIZE, 9.0f * CELL_SIZE };
         if (CheckCollisionPointRec(mouse, gridRect))
         {
-            selectedCol = (int)((mouse.x - GRID_X) / CELL_SIZE);
-            selectedRow = (int)((mouse.y - GRID_Y) / CELL_SIZE);
+            int c = (int)((mouse.x - GRID_X) / CELL_SIZE);
+            int r = (int)((mouse.y - GRID_Y) / CELL_SIZE);
+            if (c >= 0 && c < 9 && r >= 0 && r < 9)
+            {
+                selectedCol = c;
+                selectedRow = r;
+            }
         }
 
         // Number pad 1..9
