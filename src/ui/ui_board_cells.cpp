@@ -144,3 +144,40 @@ void drawFeedbackToast(Rectangle bounds, std::string feedbackMsg, bool isError, 
     };
     DrawTextEx(font, feedbackMsg.c_str(), pos, fontSize, 1.0f, textColor);
 }
+
+void drawBoardNotes(const int board[9][9], const int notes[9][9], Font font)
+{
+    font = getSafeFont(font);
+
+    const float subSize = CELL_SIZE / 3.0f;
+    const float noteFontSize = 13.0f;
+    const Color noteColor = COLOR_TEXT_MUTED;
+
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] != 0) continue; // Only draw notes on empty cells
+            int mask = notes[r][c];
+            if (mask == 0) continue;
+
+            float cellX = (float)(GRID_X + c * CELL_SIZE);
+            float cellY = (float)(GRID_Y + r * CELL_SIZE);
+
+            for (int d = 1; d <= 9; d++)
+            {
+                if ((mask & (1 << d)) == 0) continue;
+
+                int subRow = (d - 1) / 3;
+                int subCol = (d - 1) % 3;
+                std::string label = std::to_string(d);
+                Vector2 sz = MeasureTextEx(font, label.c_str(), noteFontSize, 1.0f);
+                Vector2 pos = {
+                    cellX + subCol * subSize + (subSize - sz.x) / 2.0f,
+                    cellY + subRow * subSize + (subSize - sz.y) / 2.0f
+                };
+                DrawTextEx(font, label.c_str(), pos, noteFontSize, 1.0f, noteColor);
+            }
+        }
+    }
+}

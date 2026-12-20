@@ -107,4 +107,29 @@ const Rectangle START_DIFF_PILLS[4] = {
 // ---------------------------------------------------------------------------
 enum ScreenState { START, PLAYING, VICTORY, CONFIRM_EXIT };
 
+// ---------------------------------------------------------------------------
+// 8. Shared UI helpers & board card geometry
+// ---------------------------------------------------------------------------
+const Rectangle BOARD_CARD = {
+    (float)GRID_X - 44.0f,
+    (float)GRID_Y - 40.0f,
+    9.0f * CELL_SIZE + 60.0f,
+    9.0f * CELL_SIZE + 84.0f
+};
+
+// Returns raylib's built-in font if a custom .ttf failed to load (texture.id == 0).
+inline Font getSafeFont(Font font)
+{
+    return (font.texture.id == 0) ? GetFontDefault() : font;
+}
+
+// Draws text centered at (centerX, centerY).
+inline void drawCenteredText(Font font, const char *text, float centerX, float centerY,
+                             float fontSize, Color color)
+{
+    Vector2 size = MeasureTextEx(font, text, fontSize, TEXT_SPACING);
+    DrawTextEx(font, text, { centerX - size.x / 2.0f, centerY - size.y / 2.0f },
+               fontSize, TEXT_SPACING, color);
+}
+
 #endif

@@ -1,11 +1,11 @@
-// Phase 1 (Console MVP) includes:
+// Core Engine includes:
 #include "core/board_utils.h"
 #include "core/cell_helpers.h"
 #include "core/rules_and_hints.h"
 #include "core/win_and_input.h"
 #include "core/generator_solver.h"
 
-// Phase 2 (raylib GUI) includes:
+// Phase 2 raylib GUI includes:
 #include "raylib.h"
 #include "ui/ui_theme.h"
 #include "ui/ui_app_solver.h"
@@ -14,210 +14,156 @@
 #include "ui/ui_controls.h"
 #include "ui/ui_header_modals.h"
 
-#include <iostream>
+#include <cstring>
 #include <string>
-using namespace std;
+#include <vector>
 
 /*
  * File: src/main.cpp
  * Owner: Omar Mohamed (with Ahmed Ismail for integration & review)
- * Layer: Application Entry Point (Phase 1: Console MVP -> Phase 2: raylib Game Loop)
+ * Layer: Application Entry Point (Phase 2: raylib Game Loop)
  *
  * Local State Owned Inside main() (ZERO global variables!):
  *   - board[9][9], solution[9][9], isGiven[9][9]
- *   - playerName, emptyTarget, moveCount, hintCount, stepCount
+ *   - playerName, customText, selectedDiff, activeField, emptyTarget
+ *   - moveCount, hintCount, stepCount
  *   - selectedRow, selectedCol, errorRow, errorCol, hintRow, hintCol
- *   - screenState, feedbackMsg, solverLog, timers
- *
- * Dependency Functions Called Inside main() (in order):
- *   1. Startup:
- *      - initAppWindow(...)            [ui_app_solver.h - Ahmed]
- *      - initializeBoard(...)          [core/board_utils.h - Abdrahman]
- *      - resetGameStats(...)           [core/cell_helpers.h - Mostafa]
- *   2. Per-Frame Input & Update:
- *      - handleStartScreenInput(...)   [ui_controls.h - Omar]
- *      - handleGameInput(...)          [ui_controls.h - Omar]
- *   3. Per-Frame Draw (BeginDrawing -> EndDrawing):
- *      - drawStartScreen(...)          [ui_layout.h - Mostafa]
- *      - drawTextInputBox(...)         [ui_controls.h - Omar]
- *      - drawTopHeaderBar(...)         [ui_header_modals.h - Abdrahman] (uses countEmptyCells)
- *      - drawBoardHighlightsAndCells(...) [ui_board_cells.h - Kareem]
- *      - drawBoardGridAndLabels(...)   [ui_layout.h - Mostafa]
- *      - drawNumberPadAndActions(...)  [ui_controls.h - Omar]
- *      - drawFeedbackToast(...)        [ui_board_cells.h - Kareem]
- *      - drawSolverLogPanel(...)       [ui_app_solver.h - Ahmed]
- *      - drawVictoryAndExitModals(...) [ui_header_modals.h - Abdrahman]
- *   4. Shutdown:
- *      - shutdownAppWindow(...)        [ui_app_solver.h - Ahmed]
+ *   - screenState, feedbackMsg, feedbackIsError, solverLog, timers
  */
-// Prints 9x9 sudoku board with boxes;
-void printBoard(const int board[9][9])
-{
-    cout << endl
-         << "    1 2 3   4 5 6   7 8 9" << endl;
-    cout << "  +-------+-------+-------+" << endl;
-    for (int r = 0; r < 9; r++)
-    {
-        cout << r + 1 << " | ";
-        for (int c = 0; c < 9; c++)
-        {
-            if (board[r][c] == 0) // print '.' for empty cells and the digit otherwise
-                cout << ". ";
-            else
-                cout << board[r][c] << " ";
-
-            if ((c + 1) % 3 == 0)
-                cout << "| ";
-        }
-        cout << endl;
-        if ((r + 1) % 3 == 0)
-            cout << "  +-------+-------+-------+" << endl;
-    }
-}
 
 int main()
 {
+    // 1. Initialize raylib window and load UI font
+    Font uiFont{};
+    initAppWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Sudoku - CS111 raylib Edition",
+                  "assets/fonts/Inter-Regular.ttf", uiFont);
+
+    // 2. Game state (strictly local to main, zero globals)
     int board[SIZE][SIZE];
     int solution[SIZE][SIZE];
+    int userNotes[SIZE][SIZE] = {{0}};
+    int solverNotes[SIZE][SIZE] = {{0}};
     bool isGiven[SIZE][SIZE];
+    initializeBoard(board, isGiven);
+    initializeBoard(solution, isGiven);
+    bool notesMode = false;
 
-    string rawInput;
-    string playerName;
-    string errMsg;
-    string feedbackMsg;
+    std::string playerName = "";
+    std::string customText = "";
+    std::string errMsg = "";
+    std::string feedbackMsg = "Select a cell and enter a digit (1-9).";
+    bool feedbackIsError = false;
 
-    int emptyTarget = 40;
+    int selectedDiff = DIFF_EASY;
+    int activeField = 0; // 0 = Name box, 1 = Custom count box
+    int emptyTarget = EMPTY_EASY;
+
     int moveCount = 0;
     int hintCount = 0;
     int stepCount = 0;
 
-    bool playAgain = true;
+    int selectedRow = -1, selectedCol = -1;
+    int errorRow = -1, errorCol = -1;
+    int hintRow = -1, hintCol = -1;
+    float errorTimer = 0.0f;
+    float hintTimer = 0.0f;
 
-    while (playAgain)
+    std::vector<std::string> solverLog;
+    float logScrollOffset = 0.0f;
+    bool autoSolving = false;
+    float autoSolveTimer = 0.0f;
+
+    ScreenState screenState = START;
+    bool shouldExitApp = false;
+
+    // Right-hand panel layout rectangles
+    const Rectangle toastBounds = { 672.0f, 80.0f, 512.0f, 44.0f };
+    const Vector2 controlsOrigin = { 672.0f, 138.0f };
+    const Rectangle solverLogBounds = { 672.0f, 412.0f, 512.0f, 328.0f };
+
+    // 3. Main raylib frame loop
+    while (!WindowShouldClose() && !shouldExitApp)
     {
-        // Reset board and stats for new game.
-        initializeBoard(board, isGiven);
-        resetGameStats(moveCount, hintCount, stepCount);
-
-        // 1. Prompt and validate user for their name.
-        while (true)
+        // --- Update / Input ---
+        if (screenState == START)
         {
-            cout << "Enter player name (max 16 chars): ";
-            getline(cin, rawInput);
-            if (validatePlayerName(rawInput, playerName, errMsg))
-                break;
-            cout << "Error : " << errMsg << endl;
-        }
+            if (handleStartScreenInput(playerName, customText, selectedDiff, activeField,
+                                       emptyTarget, screenState, errMsg))
+            {
+                // Generate fresh puzzle and reset all session state
+                initializeBoard(board, isGiven);
+                resetGameStats(moveCount, hintCount, stepCount);
+                generateCompleteBoard(solution);
+                createPuzzle(solution, board, isGiven, emptyTarget);
+                std::memset(userNotes, 0, sizeof(userNotes));
+                initNotesFromBoard(board, solverNotes);
+                notesMode = false;
 
-        // 2. Prompt and validate Empty cell Count (40-81).
-        while (true)
-        {
-            cout << "Enter number of empty cells (40-81): ";
-            getline(cin, rawInput);
-            if (parseAndValidateInt(rawInput, 40, 81, emptyTarget, errMsg))
-                break;
-            cout << "Error : " << errMsg << endl;
-        }
-
-        // 3. Generate solution and fill empty cells to create puzzle.
-        generateCompleteBoard(solution);
-        createPuzzle(solution, board, isGiven, emptyTarget);
-
-        cout << endl
-             << "Welcome, " << playerName << "! Empty cells: " << countEmptyCells(board) << endl;
-
-        // runs game until 81 cells are filled.
-        while (!isBoardCompleteAndValid(board))
-        {
-            printBoard(board);
-            cout << "Empty left: " << countEmptyCells(board)
-                 << "| Moves: " << moveCount
-                 << "| Hints: " << hintCount << endl;
-            cout << "Options: [1] Place number  [2] Erase cell  [3] Hint  [4] Next logical step  [5] Exit" << endl;
-            cout << "Choose option (1-5): ";
-            getline(cin, rawInput);
-            int choice = 0;
-            if (!parseAndValidateInt(rawInput, 1, 5, choice, errMsg))
-            {
-                cout << "Error: " << errMsg << endl;
-                continue;
-            }
-            // Option 5 : Exit Game
-            if (choice == 5)
-            {
-                cout << "Exiting game." << endl;
-                return 0;
-            }
-            // Option 3 : Request a hint from the solution
-            else if (choice == 3)
-            {
-                int hRow = 0, hCol = 0, hVal = 0;
-                provideHint(board, solution, isGiven, hintCount, hRow, hCol, hVal, feedbackMsg);
-                cout << feedbackMsg << endl;
-                continue;
-            }
-            else if (choice == 4)
-            {
-                int sRow = 0, sCol = 0;
-                string logEntry;
-                if (applyLogicalStep(board, stepCount, logEntry, sRow, sCol))
-                {
-                    cout << logEntry << endl;
-                }
-                else
-                {
-                    cout << "No logical step available." << endl;
-                }
-                continue;
-            }
-            // Options 1 & 2 require valid 1-based Row and Column coordinates
-            int row = 0, col = 0;
-
-            cout << "Enter row (1-9): ";
-            getline(cin, rawInput);
-            if (!parseAndValidateInt(rawInput, 1, 9, row, errMsg))
-            {
-                cout << "Error: " << errMsg << endl;
-                continue;
-            }
-            cout << "Enter column (1-9): ";
-            getline(cin, rawInput);
-            if (!parseAndValidateInt(rawInput, 1, 9, col, errMsg))
-            {
-                cout << "Error: " << errMsg << endl;
-                continue;
-            }
-            if (choice == 2)
-            {
-                erasePlayerCell(board, isGiven, row - 1, col - 1, feedbackMsg);
-                cout << feedbackMsg << endl;
-            }
-            else if (choice == 1)
-            {
-                int val = 0;
-                cout << "Enter a number (1-9): ";
-                getline(cin, rawInput);
-                if (!parseAndValidateInt(rawInput, 1, 9, val, errMsg))
-                {
-                    cout << "Error: " << errMsg << endl;
-                    continue;
-                }
-                applyPlayerMove(board, isGiven, row - 1, col - 1, val, moveCount, feedbackMsg);
-                cout << feedbackMsg << endl;
+                selectedRow = -1; selectedCol = -1;
+                errorRow = -1;    errorCol = -1;
+                hintRow = -1;     hintCol = -1;
+                errorTimer = 0.0f;
+                hintTimer = 0.0f;
+                solverLog.clear();
+                logScrollOffset = 0.0f;
+                autoSolving = false;
+                autoSolveTimer = 0.0f;
+                feedbackMsg = "Game started! Select a cell to begin.";
+                feedbackIsError = false;
             }
         }
-        //5. Victory State: board is 100% filled and valid.
-        printBoard(board);
-        cout << endl
-             << "Congratulations " << playerName << "! You solved the Sudoku in " << moveCount << " moves and " << hintCount << " hints" << endl;
-        //Ask player if they want to start a new game or exit
-        cout<<"Play again? (1 = Yes, 0 = No) ";
-        getline(cin, rawInput);
-        int againChoice = 0;
-        if(!parseAndValidateInt(rawInput, 0, 1, againChoice, errMsg) || againChoice==0)   
+        else
         {
-            playAgain = false;
+            handleGameInput(board, solution, isGiven,
+                            userNotes, solverNotes, notesMode,
+                            selectedRow, selectedCol,
+                            errorRow, errorCol,
+                            hintRow, hintCol,
+                            errorTimer, hintTimer,
+                            moveCount, hintCount, stepCount,
+                            feedbackMsg, feedbackIsError,
+                            solverLog, logScrollOffset,
+                            autoSolving, autoSolveTimer,
+                            screenState, shouldExitApp,
+                            controlsOrigin);
         }
+
+        // --- Render ---
+        BeginDrawing();
+
+        if (screenState == START)
+        {
+            drawStartScreen(playerName, customText, selectedDiff, errMsg, uiFont);
+            drawTextInputBox(START_NAME_BOX, playerName, "Enter your name (max 16 chars)...",
+                             activeField == 0, uiFont);
+            drawTextInputBox(START_CUSTOM_BOX, customText, "40 - 64",
+                             activeField == 1, uiFont);
+        }
+        else
+        {
+            ClearBackground(COLOR_BACKGROUND);
+
+            drawTopHeaderBar(playerName, countEmptyCells(board), moveCount, hintCount, uiFont);
+
+            // White card fill behind the 9x9 board before drawing cell highlights
+            DrawRectangleRounded(BOARD_CARD, 0.04f, 12, COLOR_CARD);
+
+            drawBoardHighlightsAndCells(board, isGiven, selectedRow, selectedCol,
+                                        errorRow, errorCol, hintRow, hintCol, uiFont);
+            drawBoardNotes(board, userNotes, uiFont);
+            drawBoardGridAndLabels(GRID_X, GRID_Y, CELL_SIZE, uiFont);
+
+            drawFeedbackToast(toastBounds, feedbackMsg, feedbackIsError, uiFont);
+            drawNumberPadAndActions(controlsOrigin, GetMousePosition(), notesMode, uiFont);
+            drawSolverLogPanel(solverLogBounds, solverLog, logScrollOffset, uiFont);
+
+            drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, uiFont);
+        }
+
+        EndDrawing();
     }
+
+    // 4. Clean shutdown
+    shutdownAppWindow(uiFont);
     return 0;
 }

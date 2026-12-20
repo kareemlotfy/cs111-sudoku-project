@@ -28,4 +28,7 @@ void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9]
 
 void drawFeedbackToast(Rectangle bounds, std::string feedbackMsg, bool isError, Font font);
 
+// Draws the 3x3 candidate notes (digits 1-9) inside each empty cell.
+void drawBoardNotes(const int board[9][9], const int notes[9][9], Font font);
+
 #endif

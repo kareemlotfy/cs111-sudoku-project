@@ -34,7 +34,7 @@ bool validatePlayerName(string rawName, string &cleanName, string &errMsg)
         return false; // Checks if user went over the character limit.
     }
 
-    for (int i = 0; i < rawName.size(); i++)
+    for (size_t i = 0; i < rawName.size(); i++)
     {
         char c = rawName[i];
 
@@ -74,7 +74,7 @@ bool parseAndValidateInt(string rawText, int minVal, int maxVal, int &outNum, st
         return false;
     }
 
-    for (int i = 0; i < rawText.size(); i++)
+    for (size_t i = 0; i < rawText.size(); i++)
     {
         if (rawText[i] < '0' || rawText[i] > '9')
         {
@@ -95,59 +95,32 @@ bool parseAndValidateInt(string rawText, int minVal, int maxVal, int &outNum, st
     return true;
 }
 
+// Helper: checks that a 9-cell unit (mode 0 = row, 1 = col, 2 = 3x3 box) has digits 1..9 once each.
+static bool isUnitCompleteAndValid(const int board[SIZE][SIZE], int unitIdx, int mode)
+{
+    bool seen[10] = {false};
+    for (int i = 0; i < SIZE; i++)
+    {
+        int r = (mode == 0) ? unitIdx : (mode == 1) ? i : BOX[unitIdx][0] + i / 3;
+        int c = (mode == 0) ? i : (mode == 1) ? unitIdx : BOX[unitIdx][1] + i % 3;
+        int num = board[r][c];
+        if (num < 1 || num > 9 || seen[num])
+            return false;
+        seen[num] = true;
+    }
+    return true;
+}
+
 bool isBoardCompleteAndValid(const int board[9][9])
 {
-    const int SIZE = 9;
-    const int BOX[][2] = {
-        {0, 0}, {0, 3}, {0, 6}, // Top row of boxes (0, 1, 2)
-        {3, 0}, {3, 3}, {3, 6}, // Middle row of boxes (3, 4, 5)
-        {6, 0}, {6, 3}, {6, 6}  // Bottom row of boxes (6, 7, 8)
-    };
-
-    // Checks if rows are valid.
-    for (int r = 0; r < SIZE; r++)
+    for (int idx = 0; idx < SIZE; idx++)
     {
-        bool seen[10] = {false};
-        for (int c = 0; c < SIZE; c++)
+        if (!isUnitCompleteAndValid(board, idx, 0) ||
+            !isUnitCompleteAndValid(board, idx, 1) ||
+            !isUnitCompleteAndValid(board, idx, 2))
         {
-            int num = board[r][c];
-            if (num < 1 || num > 9 || seen[num])
-                return false;
-            seen[num] = true;
+            return false;
         }
     }
-
-    // Checks if columns are valid.
-    for (int c = 0; c < SIZE; c++)
-    {
-        bool seen[10] = {false};
-        for (int r = 0; r < SIZE; r++)
-        {
-            int num = board[r][c];
-            if (num < 1 || num > 9 || seen[num])
-                return false;
-            seen[num] = true;
-        }
-    }
-
-    // Checks all 9 boxes.
-    for (int b = 0; b < SIZE; b++)
-    {
-        bool seen[10] = {false};
-        int startRow = BOX[b][0];
-        int startColumn = BOX[b][1];
-
-        for (int r = startRow; r < startRow + 3; r++)
-        {
-            for (int c = startColumn; c < startColumn + 3; c++)
-            {
-                int num = board[r][c];
-                if (num < 1 || num > 9 || seen[num])
-                    return false;
-                seen[num] = true;
-            }
-        }
-    }
-
     return true;
 }

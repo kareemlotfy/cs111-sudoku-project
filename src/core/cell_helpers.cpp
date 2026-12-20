@@ -34,22 +34,11 @@ bool isValidCoordAndValue(int row, int col, int val) {
 }
 }
 bool isCellEditable(const bool isGiven[9][9], int row, int col) {
-    // Check the bounds FIRST: reading isGiven[9][0] or isGiven[-1][3] would
-    // read memory outside the array and could crash the game.
-    // Inside the board: editable only if it is NOT a given clue.
-    if (row<=-1 || row>=9){
+    // Check bounds first via isValidCoordAndValue (pass dummy valid digit 1).
+    if (!isValidCoordAndValue(row, col, 1)) {
         return false;
     }
-    if (col<=-1 || col>=9)
-    {
-        return false;
-    }
-    if (isGiven[row][col] == true){
-        return false;
-    }
-    else {
-        return true;
-    }
+    return !isGiven[row][col];
 }
 
 void resetGameStats(int &moveCount, int &hintCount, int &stepCount) {

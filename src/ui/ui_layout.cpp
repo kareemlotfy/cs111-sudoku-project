@@ -25,34 +25,11 @@
 // so their names can never clash with a teammate's function).
 // ===========================================================================
 
-// If the .ttf font failed to load, its texture id is 0. Drawing with it would
-// show nothing, so we fall back to raylib's built-in font instead (no crash).
-static Font safeFont(Font font)
-{
-    if (font.texture.id == 0)
-    {
-        return GetFontDefault();
-    }
-    return font;
-}
-
-// Draws text so that its CENTER is at (centerX, centerY).
-// MeasureTextEx tells us how wide/tall the text is, then we move it back by half.
-static void drawTextCentered(Font font, std::string text, float centerX, float centerY,
-                             float fontSize, Color color)
-{
-    Vector2 size = MeasureTextEx(font, text.c_str(), fontSize, TEXT_SPACING);
-    Vector2 pos = { centerX - size.x / 2.0f, centerY - size.y / 2.0f };
-    DrawTextEx(font, text.c_str(), pos, fontSize, TEXT_SPACING, color);
-}
-
-// Draws one legend entry: a small tinted badge with a sample digit "5",
-// then its label. Returns the x where the NEXT legend entry should start.
 static float drawLegendItem(Font font, Color color, std::string label, float x, float centerY)
 {
     Rectangle badge = { x, centerY - 10.0f, 20.0f, 20.0f };
     DrawRectangleRounded(badge, 0.3f, 8, ColorAlpha(color, 0.15f));
-    drawTextCentered(font, "5", badge.x + 10.0f, centerY, FONT_SIZE_SMALL, color);
+    drawCenteredText(font, "5", badge.x + 10.0f, centerY, FONT_SIZE_SMALL, color);
 
     Vector2 labelSize = MeasureTextEx(font, label.c_str(), FONT_SIZE_SMALL, TEXT_SPACING);
     Vector2 labelPos = { x + 28.0f, centerY - labelSize.y / 2.0f };
@@ -66,7 +43,7 @@ static float drawLegendItem(Font font, Color color, std::string label, float x, 
 // ===========================================================================
 void drawRoundedButton(Rectangle bounds, std::string label, bool isHovered, bool isPrimary, Font font)
 {
-    font = safeFont(font);
+    font = getSafeFont(font);
 
     // Pick the colors: primary = filled blue, secondary = white with a border.
     Color fillColor = COLOR_CARD;
@@ -103,7 +80,7 @@ void drawRoundedButton(Rectangle bounds, std::string label, bool isHovered, bool
     {
         fontSize = FONT_SIZE_HEADING;
     }
-    drawTextCentered(font, label, bounds.x + bounds.width / 2.0f, bounds.y + bounds.height / 2.0f,
+    drawCenteredText(font, label.c_str(), bounds.x + bounds.width / 2.0f, bounds.y + bounds.height / 2.0f,
                      fontSize, textColor);
 }
 
@@ -115,7 +92,7 @@ void drawRoundedButton(Rectangle bounds, std::string label, bool isHovered, bool
 void drawStartScreen(std::string playerName, std::string customText, int selectedDiff,
                      std::string errMsg, Font font)
 {
-    font = safeFont(font);
+    font = getSafeFont(font);
     Vector2 mouse = GetMousePosition();
 
     ClearBackground(COLOR_BACKGROUND);
@@ -129,8 +106,8 @@ void drawStartScreen(std::string playerName, std::string customText, int selecte
     float right = START_NAME_BOX.x + START_NAME_BOX.width;
 
     // --- Title ---
-    drawTextCentered(font, "Sudoku", centerX, 92.0f, FONT_SIZE_TITLE, COLOR_TEXT);
-    drawTextCentered(font, "CS111 Term Project - raylib Edition", centerX, 132.0f,
+    drawCenteredText(font, "Sudoku", centerX, 92.0f, FONT_SIZE_TITLE, COLOR_TEXT);
+    drawCenteredText(font, "CS111 Term Project - raylib Edition", centerX, 132.0f,
                      FONT_SIZE_SMALL, COLOR_TEXT_MUTED);
 
     // --- Rules (one line each) ---
@@ -226,7 +203,7 @@ void drawStartScreen(std::string playerName, std::string customText, int selecte
         Rectangle banner = { left, START_CUSTOM_BOX.y + START_CUSTOM_BOX.height + 14.0f,
                              START_NAME_BOX.width, 44.0f };
         DrawRectangleRounded(banner, 0.3f, 12, COLOR_ERROR_BG);
-        drawTextCentered(font, errMsg, banner.x + banner.width / 2.0f, banner.y + banner.height / 2.0f,
+        drawCenteredText(font, errMsg.c_str(), banner.x + banner.width / 2.0f, banner.y + banner.height / 2.0f,
                          FONT_SIZE_SMALL, COLOR_ERROR);
     }
 
@@ -241,7 +218,7 @@ void drawStartScreen(std::string playerName, std::string customText, int selecte
 // ===========================================================================
 void drawBoardGridAndLabels(int gridX, int gridY, int cellSize, Font font)
 {
-    font = safeFont(font);
+    font = getSafeFont(font);
 
     float x0 = (float)gridX;                 // top-left corner of the board
     float y0 = (float)gridY;
@@ -280,8 +257,8 @@ void drawBoardGridAndLabels(int gridX, int gridY, int cellSize, Font font)
     {
         std::string number = std::to_string(i + 1);
         float middle = i * cellSize + cellSize / 2.0f;   // center of row/column i
-        drawTextCentered(font, number, x0 - 22.0f, y0 + middle, FONT_SIZE_BODY, COLOR_TEXT_MUTED); // row
-        drawTextCentered(font, number, x0 + middle, y0 - 22.0f, FONT_SIZE_BODY, COLOR_TEXT_MUTED); // column
+        drawCenteredText(font, number.c_str(), x0 - 22.0f, y0 + middle, FONT_SIZE_BODY, COLOR_TEXT_MUTED); // row
+        drawCenteredText(font, number.c_str(), x0 + middle, y0 - 22.0f, FONT_SIZE_BODY, COLOR_TEXT_MUTED); // column
     }
 
     // --- 5. Legend under the board ---

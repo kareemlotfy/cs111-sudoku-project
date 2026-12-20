@@ -22,4 +22,8 @@
  *   3. drawSolverLogPanel(panelBounds, const solverLog by ref, scrollOffset by ref, font by value) -> void
  */
 
+void initAppWindow(int width, int height, std::string title, std::string fontPath, Font &outFont);
+void shutdownAppWindow(Font font);
+void drawSolverLogPanel(Rectangle panelBounds, const std::vector<std::string> &solverLog, float &scrollOffset, Font font);
+
 #endif
