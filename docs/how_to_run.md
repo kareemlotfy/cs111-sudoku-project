@@ -83,10 +83,9 @@ brew install raylib
 Once `sudoku.exe` opens:
 1. **Start Screen:** Enter a player name (1–16 chars), choose **Easy (40)**, **Medium (48)**, **Hard (55)**, or **Custom (40–64)**, and click **Start Game**.
 2. **Play & Validation:** Click any empty cell and type `1–9` (or use the on-screen Number Pad). Conflicting numbers flash red with a toast explaining the row/column/box conflict; given clues are protected.
-3. **User Notes (Pencil Marks):** Click **Notes: OFF** to switch to **Notes: ON**, then press `1–9` to toggle personal notes inside empty cells. Use **Clear Notes** to clear them.
-4. **Hint:** Click **Hint** to fill one valid cell from the solution (or warn if an earlier wrong entry blocks the solution).
-5. **Step-by-Step Logical Solver:** Click **Next Step** or **Auto-Solve** to watch the solver deduce cells using **Naked Single**, **Hidden Single**, **Naked Pair**, and **X-Wing**, logging every step in the **Step-by-Step Solver Log**.
-6. **Victory / Exit:** Completing all 81 valid cells opens the **Puzzle Solved!** modal; pressing **`Esc`** or clicking **Exit** opens the confirmation dialog.
+3. **Hint:** Click **Hint** to fill one valid cell from the solution (or highlight in red if an earlier wrong entry blocks the solution).
+4. **Step-by-Step Logical Solver:** Click **Next Logical Step** or **Auto-Solve Steps** to watch the solver deduce cells one by one using **Naked Single**, **Hidden Single**, **Naked Pair**, and **X-Wing**, logging every step in the **Step-by-Step Solver Log**.
+5. **New Game / Victory / Exit:** Use **New Game** or **Exit** in the top header bar; completing all 81 valid cells opens the **Puzzle Solved!** modal; pressing **`Esc`** or clicking **Exit** opens the confirmation dialog.
 
 ---
 

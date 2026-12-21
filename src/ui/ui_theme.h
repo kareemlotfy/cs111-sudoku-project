@@ -108,7 +108,7 @@ const Rectangle START_DIFF_PILLS[4] = {
 enum ScreenState { START, PLAYING, VICTORY, CONFIRM_EXIT };
 
 // ---------------------------------------------------------------------------
-// 8. Shared UI helpers & board card geometry
+// 8. Shared UI layout rectangles & helpers
 // ---------------------------------------------------------------------------
 const Rectangle BOARD_CARD = {
     (float)GRID_X - 44.0f,
@@ -116,6 +116,16 @@ const Rectangle BOARD_CARD = {
     9.0f * CELL_SIZE + 60.0f,
     9.0f * CELL_SIZE + 84.0f
 };
+
+// Top Header Bar action buttons (drawn by Abdrahman, clicked via Omar's controller)
+const Rectangle HEADER_NEW_GAME_BTN      = {  948.0f, 22.0f, 118.0f, 36.0f };
+const Rectangle HEADER_EXIT_BTN          = { 1076.0f, 22.0f,  92.0f, 36.0f };
+
+// Victory & Confirm-Exit Modal buttons
+const Rectangle MODAL_VICTORY_PLAY_AGAIN = {  400.0f, 470.0f, 185.0f, 46.0f };
+const Rectangle MODAL_VICTORY_EXIT       = {  615.0f, 470.0f, 185.0f, 46.0f };
+const Rectangle MODAL_EXIT_CANCEL        = {  420.0f, 415.0f, 170.0f, 44.0f };
+const Rectangle MODAL_EXIT_CONFIRM       = {  610.0f, 415.0f, 170.0f, 44.0f };
 
 // Returns raylib's built-in font if a custom .ttf failed to load (texture.id == 0).
 inline Font getSafeFont(Font font)

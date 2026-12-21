@@ -8,25 +8,10 @@
  * Dependencies Included:
  *   - "ui_board_cells.h" (pulls in "raylib.h", "ui_theme.h", <string>)
  *
- * Dependency Functions Called:
- *   - From raylib.h:
- *       * DrawRectangle, DrawRectangleRounded, DrawRectangleLinesEx,
- *         DrawTextEx, MeasureTextEx, ColorAlpha
- *
- * Functions to Implement Here:
- *   - drawBoardHighlightsAndCells, drawFeedbackToast
+ * Functions Implemented Here:
+ *   - drawBoardHighlightsAndCells
+ *   - drawFeedbackToast
  */
-
-// Temporary fallbacks until ui_theme.h defines the shared grid geometry.
-#ifndef GRID_X
-#define GRID_X 60
-#endif
-#ifndef GRID_Y
-#define GRID_Y 120
-#endif
-#ifndef CELL_SIZE
-#define CELL_SIZE 64
-#endif
 
 void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9],
                                  int selectedRow, int selectedCol,
@@ -34,6 +19,8 @@ void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9]
                                  int hintRow, int hintCol,
                                  Font font)
 {
+    font = getSafeFont(font);
+
     bool hasSelection = (selectedRow >= 0 && selectedRow < 9 && selectedCol >= 0 && selectedCol < 9);
     int selectedVal = hasSelection ? board[selectedRow][selectedCol] : 0;
 
@@ -53,7 +40,7 @@ void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9]
             Color bgColor = BLANK;
             if (isErrorCell)
             {
-                bgColor = ColorAlpha(RED, 0.25f);
+                bgColor = ColorAlpha(COLOR_ERROR, 0.25f);
             }
             else if (isHintCell)
             {
@@ -85,38 +72,35 @@ void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9]
             // 2. Centered digit (skip empty cells)
             if (board[r][c] != 0)
             {
-                Color textColor = { 30, 41, 59, 255 }; // Dark slate for given clues
+                Color textColor = COLOR_GIVEN_TEXT;
                 if (isErrorCell)
                 {
-                    textColor = RED;
+                    textColor = COLOR_ERROR;
                 }
                 else if (isHintCell)
                 {
-                    textColor = DARKGREEN;
+                    textColor = COLOR_HINT;
                 }
                 else if (!isGiven[r][c])
                 {
-                    textColor = { 37, 99, 235, 255 }; // Blue for player entries
+                    textColor = COLOR_PLAYER_TEXT;
                 }
 
                 std::string text = std::to_string(board[r][c]);
                 float fontSize = CELL_SIZE * 0.55f;
-                Vector2 textSize = MeasureTextEx(font, text.c_str(), fontSize, 1.0f);
-                Vector2 pos = {
-                    x + (CELL_SIZE - textSize.x) / 2.0f,
-                    y + (CELL_SIZE - textSize.y) / 2.0f
-                };
-                DrawTextEx(font, text.c_str(), pos, fontSize, 1.0f, textColor);
+                drawCenteredText(font, text.c_str(),
+                                 x + CELL_SIZE / 2.0f, y + CELL_SIZE / 2.0f,
+                                 fontSize, textColor);
             }
 
             // 3. Selection / error border on top
             if (isErrorCell)
             {
-                DrawRectangleLinesEx(cellRec, 3.0f, RED);
+                DrawRectangleLinesEx(cellRec, 3.0f, COLOR_ERROR);
             }
             else if (isSelectedCell)
             {
-                DrawRectangleLinesEx(cellRec, 3.0f, BLUE);
+                DrawRectangleLinesEx(cellRec, 3.0f, COLOR_PRIMARY);
             }
         }
     }
@@ -129,55 +113,24 @@ void drawFeedbackToast(Rectangle bounds, std::string feedbackMsg, bool isError, 
         return;
     }
 
-    Color bgColor = isError ? ColorAlpha(RED, 0.15f) : ColorAlpha(GREEN, 0.15f);
-    Color borderColor = isError ? RED : DARKGREEN;
-    Color textColor = isError ? RED : DARKGREEN;
+    font = getSafeFont(font);
+
+    Color bgColor = isError ? COLOR_ERROR_BG : ColorAlpha(GREEN, 0.15f);
+    Color borderColor = isError ? COLOR_ERROR : COLOR_HINT;
+    Color textColor = isError ? COLOR_ERROR : COLOR_HINT;
 
     DrawRectangleRounded(bounds, 0.25f, 12, bgColor);
     DrawRectangleRoundedLinesEx(bounds, 0.25f, 12, 2.0f, borderColor);
 
-    float fontSize = 18.0f;
-    Vector2 textSize = MeasureTextEx(font, feedbackMsg.c_str(), fontSize, 1.0f);
-    Vector2 pos = {
-        bounds.x + (bounds.width - textSize.x) / 2.0f,
-        bounds.y + (bounds.height - textSize.y) / 2.0f
-    };
-    DrawTextEx(font, feedbackMsg.c_str(), pos, fontSize, 1.0f, textColor);
-}
-
-void drawBoardNotes(const int board[9][9], const int notes[9][9], Font font)
-{
-    font = getSafeFont(font);
-
-    const float subSize = CELL_SIZE / 3.0f;
-    const float noteFontSize = 13.0f;
-    const Color noteColor = COLOR_TEXT_MUTED;
-
-    for (int r = 0; r < 9; r++)
+    float fontSize = FONT_SIZE_BODY;
+    Vector2 textSize = MeasureTextEx(font, feedbackMsg.c_str(), fontSize, TEXT_SPACING);
+    if (textSize.x > bounds.width - 24.0f)
     {
-        for (int c = 0; c < 9; c++)
-        {
-            if (board[r][c] != 0) continue; // Only draw notes on empty cells
-            int mask = notes[r][c];
-            if (mask == 0) continue;
-
-            float cellX = (float)(GRID_X + c * CELL_SIZE);
-            float cellY = (float)(GRID_Y + r * CELL_SIZE);
-
-            for (int d = 1; d <= 9; d++)
-            {
-                if ((mask & (1 << d)) == 0) continue;
-
-                int subRow = (d - 1) / 3;
-                int subCol = (d - 1) % 3;
-                std::string label = std::to_string(d);
-                Vector2 sz = MeasureTextEx(font, label.c_str(), noteFontSize, 1.0f);
-                Vector2 pos = {
-                    cellX + subCol * subSize + (subSize - sz.x) / 2.0f,
-                    cellY + subRow * subSize + (subSize - sz.y) / 2.0f
-                };
-                DrawTextEx(font, label.c_str(), pos, noteFontSize, 1.0f, noteColor);
-            }
-        }
+        fontSize = FONT_SIZE_SMALL;
     }
+
+    drawCenteredText(font, feedbackMsg.c_str(),
+                     bounds.x + bounds.width / 2.0f,
+                     bounds.y + bounds.height / 2.0f,
+                     fontSize, textColor);
 }

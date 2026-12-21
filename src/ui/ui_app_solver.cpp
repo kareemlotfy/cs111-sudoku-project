@@ -139,9 +139,16 @@ void drawSolverLogPanel(Rectangle panelBounds, const std::vector<std::string> &s
                 DrawRectangle((int)viewArea.x, (int)y, (int)viewArea.width, (int)lineHeight,
                               ColorAlpha(COLOR_BACKGROUND, 0.55f));
             }
+            float lineFontSize = FONT_SIZE_SMALL;
+            Vector2 lineSize = MeasureTextEx(font, solverLog[i].c_str(), lineFontSize, TEXT_SPACING);
+            if (lineSize.x > viewArea.width - 12.0f && lineSize.x > 0.0f)
+            {
+                lineFontSize *= (viewArea.width - 12.0f) / lineSize.x;
+                if (lineFontSize < 11.5f) lineFontSize = 11.5f;
+            }
             DrawTextEx(font, solverLog[i].c_str(),
-                       { viewArea.x + 6.0f, y + 4.0f },
-                       FONT_SIZE_SMALL, TEXT_SPACING, COLOR_TEXT);
+                       { viewArea.x + 6.0f, y + (lineHeight - lineFontSize) / 2.0f },
+                       lineFontSize, TEXT_SPACING, COLOR_TEXT);
         }
     }
 

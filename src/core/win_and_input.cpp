@@ -34,7 +34,7 @@ bool validatePlayerName(string rawName, string &cleanName, string &errMsg)
         return false; // Checks if user went over the character limit.
     }
 
-    for (size_t i = 0; i < rawName.size(); i++)
+    for (int i = 0; i < (int)rawName.size(); i++)
     {
         char c = rawName[i];
 
@@ -74,7 +74,7 @@ bool parseAndValidateInt(string rawText, int minVal, int maxVal, int &outNum, st
         return false;
     }
 
-    for (size_t i = 0; i < rawText.size(); i++)
+    for (int i = 0; i < (int)rawText.size(); i++)
     {
         if (rawText[i] < '0' || rawText[i] > '9')
         {
@@ -95,32 +95,27 @@ bool parseAndValidateInt(string rawText, int minVal, int maxVal, int &outNum, st
     return true;
 }
 
-// Helper: checks that a 9-cell unit (mode 0 = row, 1 = col, 2 = 3x3 box) has digits 1..9 once each.
-static bool isUnitCompleteAndValid(const int board[SIZE][SIZE], int unitIdx, int mode)
-{
-    bool seen[10] = {false};
-    for (int i = 0; i < SIZE; i++)
-    {
-        int r = (mode == 0) ? unitIdx : (mode == 1) ? i : BOX[unitIdx][0] + i / 3;
-        int c = (mode == 0) ? i : (mode == 1) ? unitIdx : BOX[unitIdx][1] + i % 3;
-        int num = board[r][c];
-        if (num < 1 || num > 9 || seen[num])
-            return false;
-        seen[num] = true;
-    }
-    return true;
-}
-
 bool isBoardCompleteAndValid(const int board[9][9])
 {
-    for (int idx = 0; idx < SIZE; idx++)
+    // 1. Must have zero empty cells (reuses Abdrahman's countEmptyCells).
+    if (countEmptyCells(board) != 0)
     {
-        if (!isUnitCompleteAndValid(board, idx, 0) ||
-            !isUnitCompleteAndValid(board, idx, 1) ||
-            !isUnitCompleteAndValid(board, idx, 2))
+        return false;
+    }
+
+    // 2. Every cell must satisfy row, column, and 3x3 box uniqueness
+    //    (reuses Kareem's isValidPlacement, which skips the cell itself).
+    string conflictMsg;
+    for (int r = 0; r < SIZE; r++)
+    {
+        for (int c = 0; c < SIZE; c++)
         {
-            return false;
+            if (!isValidPlacement(board, r, c, board[r][c], conflictMsg))
+            {
+                return false;
+            }
         }
     }
+
     return true;
 }

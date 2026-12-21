@@ -24,7 +24,7 @@
  */
 
 void drawTextInputBox(Rectangle bounds, std::string text, std::string placeholder, bool isFocused, Font font);
-void drawNumberPadAndActions(Vector2 panelOrigin, Vector2 mousePos, bool notesMode, Font font);
+void drawNumberPadAndActions(Vector2 panelOrigin, Vector2 mousePos, Font font);
 
 // Returns true when the player clicks Start Game with valid inputs.
 bool handleStartScreenInput(std::string &playerName, std::string &customText,
@@ -32,9 +32,8 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
                             int &emptyTarget, ScreenState &screenState,
                             std::string &errMsg);
 
-// Processes board clicks, keyboard input, number pad, user notes mode, solver actions, and modal buttons.
+// Processes board clicks, keyboard input, number pad, solver actions, and modal buttons.
 void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiven[9][9],
-                     int userNotes[9][9], int solverNotes[9][9], bool &notesMode,
                      int &selectedRow, int &selectedCol,
                      int &errorRow, int &errorCol,
                      int &hintRow, int &hintCol,

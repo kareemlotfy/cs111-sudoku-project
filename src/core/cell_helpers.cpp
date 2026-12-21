@@ -16,29 +16,31 @@
  */
 
 bool isValidCoordAndValue(int row, int col, int val) {
-    // All three conditions must be true (&&): row and col are array
+    // All three conditions must be true: row and col are array
     // indices 0..8, val is a Sudoku digit 1..9.
-    if (row<=-1 || row>=9){
+    if (row <= -1 || row >= 9) {
         return false;
     }
-    if (col<=-1 || col>=9)
-    {
+    if (col <= -1 || col >= 9) {
         return false;
     }
-    if (val <=0 || val>=10)
-    {
+    if (val <= 0 || val >= 10) {
         return false;
-    
+    }
+    return true;
 }
- else{return true;
-}
-}
+
 bool isCellEditable(const bool isGiven[9][9], int row, int col) {
-    // Check bounds first via isValidCoordAndValue (pass dummy valid digit 1).
+    // Check the bounds FIRST using isValidCoordAndValue (with dummy valid digit 1)
+    // so reading isGiven[row][col] never goes outside 0..8.
     if (!isValidCoordAndValue(row, col, 1)) {
         return false;
     }
-    return !isGiven[row][col];
+    if (isGiven[row][col] == true) {
+        return false;
+    } else {
+        return true;
+    }
 }
 
 void resetGameStats(int &moveCount, int &hintCount, int &stepCount) {

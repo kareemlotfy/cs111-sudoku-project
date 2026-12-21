@@ -1,38 +1,34 @@
 #include "ui_controls.h"
 #include "ui_layout.h"
-#include "ui_header_modals.h"
 #include "../core/board_utils.h"
 #include "../core/cell_helpers.h"
 #include "../core/rules_and_hints.h"
 #include "../core/win_and_input.h"
 #include "../core/generator_solver.h"
 #include <cmath>
-#include <cstring>
 
 /*
  * File: src/ui/ui_controls.cpp
  * Owner: Omar Mohamed
  * Layer: Phase 2 raylib UI — Implementations
  *
- * Dependencies Included:
- *   - "ui_controls.h"
- *   - "ui_layout.h"                (Mostafa)
- *   - "ui_header_modals.h"         (Abdrahman)
- *   - "../core/board_utils.h"      (Abdrahman)
+ * Dependencies Included (strictly matching PRD Section 7.2 & 7.3):
+ *   - "ui_controls.h" (pulls in "raylib.h", "ui_theme.h", <string>, <vector>)
+ *   - "ui_layout.h"                (Mostafa — drawRoundedButton)
+ *   - "../core/board_utils.h"      (Abdrahman — isEmptyCountInRange)
  *   - "../core/cell_helpers.h"     (Mostafa)
- *   - "../core/rules_and_hints.h"  (Kareem)
- *   - "../core/win_and_input.h"    (Omar)
- *   - "../core/generator_solver.h" (Ahmed)
+ *   - "../core/rules_and_hints.h"  (Kareem — applyPlayerMove, erasePlayerCell, provideHint)
+ *   - "../core/win_and_input.h"    (Omar — isBoardCompleteAndValid, validatePlayerName, parseAndValidateInt)
+ *   - "../core/generator_solver.h" (Ahmed — applyLogicalStep)
  *
  * Functions Implemented Here:
- *   - drawTextInputBox, drawNumberPadAndActions,
- *     handleStartScreenInput, handleGameInput
+ *   - drawTextInputBox
+ *   - drawNumberPadAndActions
+ *   - handleStartScreenInput
+ *   - handleGameInput
  */
 
-static Font safeCtrlFont(Font font) { return getSafeFont(font); }
-
-// Helper: computes exact button rectangles for the 3x3 Number Pad and 6 Action buttons
-// relative to `panelOrigin` so drawing and mouse hit-testing always match.
+// Helper: computes exact button rectangles for the 3x3 Number Pad (1..9).
 static Rectangle getDigitButtonRect(Vector2 panelOrigin, int digit1To9)
 {
     int idx = digit1To9 - 1;
@@ -42,26 +38,22 @@ static Rectangle getDigitButtonRect(Vector2 panelOrigin, int digit1To9)
     float gap = 10.0f;
     return {
         panelOrigin.x + 18.0f + c * (btnSize + gap),
-        panelOrigin.y + 46.0f + r * (btnSize + gap),
+        panelOrigin.y + 48.0f + r * (btnSize + gap),
         btnSize,
         btnSize
     };
 }
 
+// Helper: computes exact button rectangles for the 4 side-panel actions (PRD Section 8):
+// 0: Erase, 1: Hint, 2: Next Logical Step, 3: Auto-Solve Steps
 static Rectangle getActionButtonRect(Vector2 panelOrigin, int actionIdx)
 {
-    // 2 columns x 4 rows on the right side of the controls card:
-    // 0: Erase, 1: Hint, 2: Next Step, 3: Auto-Solve,
-    // 4: Notes ON/OFF, 5: Refresh Notes, 6: New Game, 7: Exit
-    int r = actionIdx / 2;
-    int c = actionIdx % 2;
-    float btnW = 127.0f;
-    float btnH = 36.0f;
-    float gapX = 12.0f;
-    float gapY = 10.0f;
+    float btnW = 266.0f;
+    float btnH = 40.0f;
+    float gapY = 9.0f;
     return {
-        panelOrigin.x + 228.0f + c * (btnW + gapX),
-        panelOrigin.y + 46.0f + r * (btnH + gapY),
+        panelOrigin.x + 228.0f,
+        panelOrigin.y + 48.0f + actionIdx * (btnH + gapY),
         btnW,
         btnH
     };
@@ -72,7 +64,7 @@ static Rectangle getActionButtonRect(Vector2 panelOrigin, int actionIdx)
 // ===========================================================================
 void drawTextInputBox(Rectangle bounds, std::string text, std::string placeholder, bool isFocused, Font font)
 {
-    font = safeCtrlFont(font);
+    font = getSafeFont(font);
 
     Color borderColor = isFocused ? COLOR_PRIMARY : COLOR_CARD_BORDER;
     float borderThick = isFocused ? 2.0f : 1.5f;
@@ -87,8 +79,8 @@ void drawTextInputBox(Rectangle bounds, std::string text, std::string placeholde
     Vector2 pos = { bounds.x + 14.0f, bounds.y + (bounds.height - textSize.y) / 2.0f };
     DrawTextEx(font, display.c_str(), pos, FONT_SIZE_BODY, TEXT_SPACING, textColor);
 
-    // Draw a blinking vertical caret at the end of `text` when focused.
-    if (isFocused && fmod(GetTime(), 1.0) < 0.55)
+    // Blinking vertical caret when focused
+    if (isFocused && std::fmod(GetTime(), 1.0) < 0.55)
     {
         float caretX = bounds.x + 14.0f;
         if (!text.empty())
@@ -102,11 +94,11 @@ void drawTextInputBox(Rectangle bounds, std::string text, std::string placeholde
 }
 
 // ===========================================================================
-// 2. drawNumberPadAndActions — card with 1-9 pad and 6 game action buttons.
+// 2. drawNumberPadAndActions — 3x3 Number Pad + Erase, Hint, Next Step, Auto-Solve
 // ===========================================================================
-void drawNumberPadAndActions(Vector2 panelOrigin, Vector2 mousePos, bool notesMode, Font font)
+void drawNumberPadAndActions(Vector2 panelOrigin, Vector2 mousePos, Font font)
 {
-    font = safeCtrlFont(font);
+    font = getSafeFont(font);
 
     Rectangle card = { panelOrigin.x, panelOrigin.y, 512.0f, 260.0f };
     DrawRectangleRounded(card, 0.04f, 12, COLOR_CARD);
@@ -124,18 +116,13 @@ void drawNumberPadAndActions(Vector2 panelOrigin, Vector2 mousePos, bool notesMo
         drawRoundedButton(btn, std::to_string(d), hovered, false, font);
     }
 
-    // 8 Action Buttons (Notes: ON/OFF controls user pencil marks; solver uses separate solverNotes)
-    const char *labels[8] = {
-        "Erase", "Hint",
-        "Next Step", "Auto-Solve",
-        notesMode ? "Notes: ON" : "Notes: OFF", "Clear Notes",
-        "New Game", "Exit"
-    };
-    for (int i = 0; i < 8; i++)
+    // 4 Side-Panel Action Buttons (New Game & Exit live in Top Header Bar per PRD)
+    const char *labels[4] = { "Erase", "Hint", "Next Logical Step", "Auto-Solve Steps" };
+    for (int i = 0; i < 4; i++)
     {
         Rectangle btn = getActionButtonRect(panelOrigin, i);
         bool hovered = CheckCollisionPointRec(mousePos, btn);
-        bool isPrimary = (i == 2 || i == 3 || (i == 4 && notesMode));
+        bool isPrimary = (i == 2 || i == 3);
         drawRoundedButton(btn, labels[i], hovered, isPrimary, font);
     }
 }
@@ -149,8 +136,9 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
                             std::string &errMsg)
 {
     Vector2 mouse = GetMousePosition();
+    bool leftClick = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    if (leftClick)
     {
         if (CheckCollisionPointRec(mouse, START_NAME_BOX))
         {
@@ -162,7 +150,6 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
             selectedDiff = DIFF_CUSTOM;
         }
 
-        // Difficulty pill clicks
         for (int i = 0; i < 4; i++)
         {
             if (CheckCollisionPointRec(mouse, START_DIFF_PILLS[i]))
@@ -174,14 +161,12 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
         }
     }
 
-    // Tab switches between Player Name and Custom Empty Count
     if (IsKeyPressed(KEY_TAB))
     {
         activeField = (activeField == 0) ? 1 : 0;
         if (activeField == 1) selectedDiff = DIFF_CUSTOM;
     }
 
-    // Character typing into the active text box
     int key = GetCharPressed();
     while (key > 0)
     {
@@ -216,8 +201,7 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
         }
     }
 
-    bool startClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
-                        CheckCollisionPointRec(mouse, START_BUTTON);
+    bool startClicked = leftClick && CheckCollisionPointRec(mouse, START_BUTTON);
     bool enterPressed = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER);
 
     if (startClicked || enterPressed)
@@ -234,10 +218,16 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
         else if (selectedDiff == DIFF_HARD)   emptyTarget = EMPTY_HARD;
         else
         {
-            if (!parseAndValidateInt(customText, EMPTY_MIN, EMPTY_MAX, emptyTarget, errMsg))
+            if (!parseAndValidateInt(customText, MIN_EMPTY_CELLS, MAX_EMPTY_CELLS, emptyTarget, errMsg))
             {
                 return false;
             }
+        }
+
+        if (!isEmptyCountInRange(emptyTarget))
+        {
+            errMsg = "Empty cells must be between 40 and 64.";
+            return false;
         }
 
         errMsg.clear();
@@ -248,44 +238,21 @@ bool handleStartScreenInput(std::string &playerName, std::string &customText,
     return false;
 }
 
-// Helper: places a digit OR toggles a user pencil-mark note when `notesMode` is ON.
-static void tryPlaceOrToggleNote(int board[9][9], const bool isGiven[9][9],
-                                 int userNotes[9][9], int solverNotes[9][9], bool notesMode,
-                                 int selectedRow, int selectedCol, int digit,
-                                 int &errorRow, int &errorCol, float &errorTimer,
-                                 int &moveCount, std::string &feedbackMsg, bool &feedbackIsError)
+// Helper: places a digit at (selectedRow, selectedCol) and updates timers/toast.
+static void tryPlaceDigit(int board[9][9], const bool isGiven[9][9],
+                          int selectedRow, int selectedCol, int digit,
+                          int &errorRow, int &errorCol, float &errorTimer,
+                          int &moveCount, std::string &feedbackMsg, bool &feedbackIsError)
 {
-    if (selectedRow < 0 || selectedCol < 0)
+    if (!isValidCoordAndValue(selectedRow, selectedCol, digit))
     {
         feedbackMsg = "Select a cell on the board first.";
         feedbackIsError = true;
         return;
     }
 
-    if (notesMode)
-    {
-        if (!isCellEditable(isGiven, selectedRow, selectedCol))
-        {
-            feedbackMsg = "Cannot add notes to a given clue.";
-            feedbackIsError = true;
-            return;
-        }
-        if (board[selectedRow][selectedCol] != 0)
-        {
-            feedbackMsg = "Erase the cell digit before adding notes.";
-            feedbackIsError = true;
-            return;
-        }
-        userNotes[selectedRow][selectedCol] ^= (1 << digit);
-        feedbackMsg = "Toggled note " + std::to_string(digit) + ".";
-        feedbackIsError = false;
-        return;
-    }
-
     if (applyPlayerMove(board, isGiven, selectedRow, selectedCol, digit, moveCount, feedbackMsg))
     {
-        userNotes[selectedRow][selectedCol] = 0;
-        removeNoteFromPeers(solverNotes, selectedRow, selectedCol, digit);
         feedbackIsError = false;
         errorRow = -1;
         errorCol = -1;
@@ -296,13 +263,12 @@ static void tryPlaceOrToggleNote(int board[9][9], const bool isGiven[9][9],
         feedbackIsError = true;
         errorRow = selectedRow;
         errorCol = selectedCol;
-        errorTimer = 1.2f;
+        errorTimer = 0.8f;
     }
 }
 
-// Helper: erases the selected cell's digit (or clears its user notes if already empty).
+// Helper: erases the selected cell's digit.
 static void tryEraseSelectedCell(int board[9][9], const bool isGiven[9][9],
-                                 int userNotes[9][9], int solverNotes[9][9],
                                  int selectedRow, int selectedCol,
                                  std::string &feedbackMsg, bool &feedbackIsError)
 {
@@ -312,56 +278,39 @@ static void tryEraseSelectedCell(int board[9][9], const bool isGiven[9][9],
         feedbackIsError = true;
         return;
     }
-    if (board[selectedRow][selectedCol] == 0 && userNotes[selectedRow][selectedCol] != 0)
-    {
-        userNotes[selectedRow][selectedCol] = 0;
-        feedbackMsg = "Cell notes cleared.";
-        feedbackIsError = false;
-        return;
-    }
-    bool ok = erasePlayerCell(board, isGiven, selectedRow, selectedCol, feedbackMsg);
-    feedbackIsError = !ok;
-    if (ok) initNotesFromBoard(board, solverNotes);
+    feedbackIsError = !erasePlayerCell(board, isGiven, selectedRow, selectedCol, feedbackMsg);
 }
 
-// Helper: runs one logical solver step using `solverNotes` (Singles, Naked Pair, X-Wing).
-static bool runOneLogicalStep(int board[9][9], int userNotes[9][9], int solverNotes[9][9], int &stepCount,
+// Helper: runs one logical solver step via applyLogicalStep (stepCount passed by ref).
+static bool runOneLogicalStep(int board[9][9], int &stepCount,
                               int &hintRow, int &hintCol, float &hintTimer,
                               std::vector<std::string> &solverLog, float &logScrollOffset,
                               std::string &feedbackMsg, bool &feedbackIsError)
 {
     int sR = -1, sC = -1;
-    bool placedDigit = false;
     std::string logEntry;
-    if (applyLogicalStepWithNotes(board, solverNotes, stepCount, logEntry, sR, sC, placedDigit))
+    if (applyLogicalStep(board, stepCount, logEntry, sR, sC))
     {
-        if (placedDigit)
-        {
-            userNotes[sR][sC] = 0;
-            hintRow = sR;
-            hintCol = sC;
-            hintTimer = 1.2f;
-            feedbackMsg = "Logical step applied at (" + std::to_string(sR + 1) + ", " + std::to_string(sC + 1) + ").";
-        }
-        else
-        {
-            feedbackMsg = logEntry;
-        }
+        hintRow = sR;
+        hintCol = sC;
+        hintTimer = 1.2f;
+        feedbackMsg = "Step " + std::to_string(stepCount) + ": placed at (" +
+                      std::to_string(sR + 1) + ", " + std::to_string(sC + 1) + ").";
         solverLog.push_back(logEntry);
         logScrollOffset = 1e9f; // Auto-scroll to latest step
         feedbackIsError = false;
         return true;
     }
+
     feedbackMsg = logEntry;
     feedbackIsError = !isBoardCompleteAndValid(board);
     return false;
 }
 
 // ===========================================================================
-// 4. handleGameInput — handles gameplay, modals, solver steps, and auto-solve.
+// 4. handleGameInput — handles gameplay, header buttons, modals, & solver.
 // ===========================================================================
 void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiven[9][9],
-                     int userNotes[9][9], int solverNotes[9][9], bool &notesMode,
                      int &selectedRow, int &selectedCol,
                      int &errorRow, int &errorCol,
                      int &hintRow, int &hintCol,
@@ -399,7 +348,8 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
             }
             else if (CheckCollisionPointRec(mouse, MODAL_VICTORY_EXIT))
             {
-                shouldExitApp = true;
+                // Per PRD Section 6.3 flow diagram: Victory Exit -> Exit Confirmation Modal
+                screenState = CONFIRM_EXIT;
             }
         }
         return;
@@ -409,14 +359,14 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
     {
         if (IsKeyPressed(KEY_ESCAPE))
         {
-            screenState = PLAYING;
+            screenState = isBoardCompleteAndValid(board) ? VICTORY : PLAYING;
             return;
         }
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             if (CheckCollisionPointRec(mouse, MODAL_EXIT_CANCEL))
             {
-                screenState = PLAYING;
+                screenState = isBoardCompleteAndValid(board) ? VICTORY : PLAYING;
             }
             else if (CheckCollisionPointRec(mouse, MODAL_EXIT_CONFIRM))
             {
@@ -434,14 +384,14 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
         return;
     }
 
-    // Auto-Solve step ticker (runs Singles, Naked Pair, and X-Wing using solverNotes)
+    // Auto-Solve step ticker (readable ~0.30s pace per PRD BR-3)
     if (autoSolving)
     {
         autoSolveTimer += dt;
-        if (autoSolveTimer >= 0.10f)
+        if (autoSolveTimer >= 0.30f)
         {
             autoSolveTimer = 0.0f;
-            if (!runOneLogicalStep(board, userNotes, solverNotes, stepCount, hintRow, hintCol, hintTimer,
+            if (!runOneLogicalStep(board, stepCount, hintRow, hintCol, hintTimer,
                                    solverLog, logScrollOffset, feedbackMsg, feedbackIsError))
             {
                 autoSolving = false;
@@ -449,9 +399,24 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
         }
     }
 
-    // Mouse clicks on the 9x9 grid and right-hand controls
+    // Mouse clicks on Top Header Bar, 9x9 grid, and Side Panel controls
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
+        // Header New Game & Exit buttons
+        if (CheckCollisionPointRec(mouse, HEADER_NEW_GAME_BTN))
+        {
+            autoSolving = false;
+            screenState = START;
+            return;
+        }
+        if (CheckCollisionPointRec(mouse, HEADER_EXIT_BTN))
+        {
+            autoSolving = false;
+            screenState = CONFIRM_EXIT;
+            return;
+        }
+
+        // 9x9 Board cell selection (clamped to 0..8)
         Rectangle gridRect = { (float)GRID_X, (float)GRID_Y, 9.0f * CELL_SIZE, 9.0f * CELL_SIZE };
         if (CheckCollisionPointRec(mouse, gridRect))
         {
@@ -470,9 +435,8 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
             if (CheckCollisionPointRec(mouse, getDigitButtonRect(panelOrigin, d)))
             {
                 autoSolving = false;
-                tryPlaceOrToggleNote(board, isGiven, userNotes, solverNotes, notesMode,
-                                     selectedRow, selectedCol, d,
-                                     errorRow, errorCol, errorTimer, moveCount, feedbackMsg, feedbackIsError);
+                tryPlaceDigit(board, isGiven, selectedRow, selectedCol, d,
+                              errorRow, errorCol, errorTimer, moveCount, feedbackMsg, feedbackIsError);
             }
         }
 
@@ -480,18 +444,15 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
         if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 0)))
         {
             autoSolving = false;
-            tryEraseSelectedCell(board, isGiven, userNotes, solverNotes,
-                                 selectedRow, selectedCol, feedbackMsg, feedbackIsError);
+            tryEraseSelectedCell(board, isGiven, selectedRow, selectedCol, feedbackMsg, feedbackIsError);
         }
-        // Action 1: Hint
+        // Action 1: Hint (highlights placed hint green, or blocking wrong player cell red per PRD BR-2)
         else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 1)))
         {
             autoSolving = false;
             int hR = -1, hC = -1, hV = 0;
             if (provideHint(board, solution, isGiven, hintCount, hR, hC, hV, feedbackMsg))
             {
-                userNotes[hR][hC] = 0;
-                removeNoteFromPeers(solverNotes, hR, hC, hV);
                 hintRow = hR;
                 hintCol = hC;
                 hintTimer = 1.5f;
@@ -500,57 +461,26 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
             else
             {
                 feedbackIsError = true;
+                if (hR >= 0 && hC >= 0)
+                {
+                    errorRow = hR;
+                    errorCol = hC;
+                    errorTimer = 1.5f;
+                }
             }
         }
-        // Action 2: Next Step (Singles, Naked Pair, X-Wing)
+        // Action 2: Next Logical Step
         else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 2)))
         {
             autoSolving = false;
-            runOneLogicalStep(board, userNotes, solverNotes, stepCount, hintRow, hintCol, hintTimer,
+            runOneLogicalStep(board, stepCount, hintRow, hintCol, hintTimer,
                               solverLog, logScrollOffset, feedbackMsg, feedbackIsError);
         }
-        // Action 3: Auto-Solve
+        // Action 3: Auto-Solve Steps
         else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 3)))
         {
             autoSolving = !autoSolving;
-            autoSolveTimer = 0.10f; // Trigger first step immediately
-        }
-        // Action 4: Notes ON/OFF toggle (pencil mode for user notes)
-        else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 4)))
-        {
-            notesMode = !notesMode;
-            feedbackMsg = notesMode ? "Notes mode ON: enter digits 1-9 to toggle cell notes."
-                                    : "Notes mode OFF: enter digits 1-9 to place answers.";
-            feedbackIsError = false;
-        }
-        // Action 5: Clear User Notes (selected cell or all cells if none selected)
-        else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 5)))
-        {
-            if (selectedRow >= 0 && selectedCol >= 0 && userNotes[selectedRow][selectedCol] != 0)
-            {
-                userNotes[selectedRow][selectedCol] = 0;
-                feedbackMsg = "Cleared notes in selected cell.";
-            }
-            else
-            {
-                std::memset(userNotes, 0, sizeof(int) * 9 * 9);
-                feedbackMsg = "Cleared all user notes.";
-            }
-            feedbackIsError = false;
-        }
-        // Action 6: New Game
-        else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 6)))
-        {
-            autoSolving = false;
-            screenState = START;
-            return;
-        }
-        // Action 7: Exit
-        else if (CheckCollisionPointRec(mouse, getActionButtonRect(panelOrigin, 7)))
-        {
-            autoSolving = false;
-            screenState = CONFIRM_EXIT;
-            return;
+            autoSolveTimer = 0.30f; // Trigger first step immediately
         }
     }
 
@@ -569,25 +499,23 @@ void handleGameInput(int board[9][9], const int solution[9][9], const bool isGiv
         autoSolving = false;
         if (selectedRow >= 0 && selectedCol >= 0)
         {
-            tryEraseSelectedCell(board, isGiven, userNotes, solverNotes,
-                                 selectedRow, selectedCol, feedbackMsg, feedbackIsError);
+            tryEraseSelectedCell(board, isGiven, selectedRow, selectedCol, feedbackMsg, feedbackIsError);
         }
     }
 
-    // Keyboard character input for digits 1-9 (rejects letters/symbols with clear toast)
+    // Keyboard character input for digits 1-9 (rejects letters/symbols with clear toast per PRD 6.2)
     int ch = GetCharPressed();
     while (ch > 0)
     {
         if (ch >= '1' && ch <= '9')
         {
             autoSolving = false;
-            tryPlaceOrToggleNote(board, isGiven, userNotes, solverNotes, notesMode,
-                                 selectedRow, selectedCol, ch - '0',
-                                 errorRow, errorCol, errorTimer, moveCount, feedbackMsg, feedbackIsError);
+            tryPlaceDigit(board, isGiven, selectedRow, selectedCol, ch - '0',
+                          errorRow, errorCol, errorTimer, moveCount, feedbackMsg, feedbackIsError);
         }
         else if (ch != '0')
         {
-            feedbackMsg = "Invalid input: press digits 1-9 or Backspace.";
+            feedbackMsg = "Invalid key: please enter a digit from 1 to 9.";
             feedbackIsError = true;
         }
         ch = GetCharPressed();

@@ -113,20 +113,38 @@ bool erasePlayerCell(int board[9][9], const bool isGiven[9][9], int row, int col
 
 bool provideHint(int board[9][9], const int solution[9][9], const bool isGiven[9][9], int &hintCount, int &outRow, int &outCol, int &outVal, std::string &hintMsg)
 {
-    std:: string dummyMsg="";
-    bool foundBlocked = false;
-    // Check on every row and column in the board.
+    std::string dummyMsg = "";
+    outRow = -1;
+    outCol = -1;
+    outVal = 0;
+
+    // 1. Check if the player entered an earlier wrong move that differs from the solution.
     for (int r = 0; r < 9; r++)
     {
         for (int c = 0; c < 9; c++)
         {
-            // if there was a row and column empty and ofcourse not from the given cell.
+            if (!isGiven[r][c] && board[r][c] != 0 && board[r][c] != solution[r][c])
+            {
+                outRow = r;
+                outCol = c;
+                outVal = board[r][c];
+                hintMsg = "Your entry at (" + std::to_string(r + 1) + ", " + std::to_string(c + 1) +
+                          ") conflicts with the solution! Erase it first.";
+                return false;
+            }
+        }
+    }
+
+    // 2. Check on every row and column in the board for an empty cell to fill.
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            // If this cell is empty and not a starting given cell:
             if (board[r][c] == 0 && !isGiven[r][c])
             {
-                // gets the correct value of this found empty cell from the solution board.
+                // Gets the correct value of this empty cell from the solution board.
                 int candidate = solution[r][c];
-                // check if the candidate is valid, as the user may have entered a valid cell but it conflicts with the solution, so that cell was wrong but valid at the time of input.
-                
                 if (isValidPlacement(board, r, c, candidate, dummyMsg))
                 {
                     // Inserts the hint in the board.
@@ -138,16 +156,10 @@ bool provideHint(int board[9][9], const int solution[9][9], const bool isGiven[9
                     hintMsg = "Hint: placed " + std::to_string(candidate) + " at (" + std::to_string(r + 1) + ", " + std::to_string(c + 1) + ").";
                     return true;
                 }
-                else{
-                    foundBlocked = true;
-                }
             }
         }
     }
-    if (foundBlocked){
-        hintMsg = "An earlier move conflicts with the solution! Erase wrong entries first.";
-    }else{
-        hintMsg = "No empty cells left for a hint.";
-    }
+
+    hintMsg = "No empty cells left for a hint.";
     return false;
 }

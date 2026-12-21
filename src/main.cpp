@@ -14,14 +14,13 @@
 #include "ui/ui_controls.h"
 #include "ui/ui_header_modals.h"
 
-#include <cstring>
 #include <string>
 #include <vector>
 
 /*
  * File: src/main.cpp
  * Owner: Omar Mohamed (with Ahmed Ismail for integration & review)
- * Layer: Application Entry Point (Phase 2: raylib Game Loop)
+ * Layer: Application Entry Point (Phase 2: raylib Game Loop — PRD Section 7.4)
  *
  * Local State Owned Inside main() (ZERO global variables!):
  *   - board[9][9], solution[9][9], isGiven[9][9]
@@ -33,20 +32,21 @@
 
 int main()
 {
-    // 1. Initialize raylib window and load UI font
+    // 1. Startup (PRD Section 7.4): Initialize window/font, board arrays, and stats
     Font uiFont{};
     initAppWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Sudoku - CS111 raylib Edition",
                   "assets/fonts/Inter-Regular.ttf", uiFont);
 
-    // 2. Game state (strictly local to main, zero globals)
     int board[SIZE][SIZE];
     int solution[SIZE][SIZE];
-    int userNotes[SIZE][SIZE] = {{0}};
-    int solverNotes[SIZE][SIZE] = {{0}};
     bool isGiven[SIZE][SIZE];
     initializeBoard(board, isGiven);
     initializeBoard(solution, isGiven);
-    bool notesMode = false;
+
+    int moveCount = 0;
+    int hintCount = 0;
+    int stepCount = 0;
+    resetGameStats(moveCount, hintCount, stepCount);
 
     std::string playerName = "";
     std::string customText = "";
@@ -57,10 +57,6 @@ int main()
     int selectedDiff = DIFF_EASY;
     int activeField = 0; // 0 = Name box, 1 = Custom count box
     int emptyTarget = EMPTY_EASY;
-
-    int moveCount = 0;
-    int hintCount = 0;
-    int stepCount = 0;
 
     int selectedRow = -1, selectedCol = -1;
     int errorRow = -1, errorCol = -1;
@@ -77,19 +73,19 @@ int main()
     bool shouldExitApp = false;
     bool windowCloseHandled = false;
 
-    // Right-hand panel layout rectangles
+    // Right-hand side panel layout rectangles
     const Rectangle toastBounds = { 672.0f, 80.0f, 512.0f, 44.0f };
     const Vector2 controlsOrigin = { 672.0f, 138.0f };
     const Rectangle solverLogBounds = { 672.0f, 412.0f, 512.0f, 328.0f };
 
-    // 3. Main raylib frame loop
+    // 2. Main raylib frame loop (60 FPS)
     while (!shouldExitApp)
     {
-        // Intercept window 'X' button so PLAYING state shows the Exit Confirmation Modal
+        // Intercept window 'X' button so active gameplay opens the Exit Confirmation Modal (PRD 6.2 / 6.3)
         if (WindowShouldClose() && !windowCloseHandled)
         {
             windowCloseHandled = true;
-            if (screenState == PLAYING)
+            if (screenState == PLAYING || screenState == VICTORY)
             {
                 autoSolving = false;
                 screenState = CONFIRM_EXIT;
@@ -99,20 +95,17 @@ int main()
                 shouldExitApp = true;
             }
         }
-        // --- Update / Input ---
+
+        // --- Step 1: Input & Core Logic Update ---
         if (screenState == START)
         {
             if (handleStartScreenInput(playerName, customText, selectedDiff, activeField,
                                        emptyTarget, screenState, errMsg))
             {
-                // Generate fresh puzzle and reset all session state
                 initializeBoard(board, isGiven);
                 resetGameStats(moveCount, hintCount, stepCount);
                 generateCompleteBoard(solution);
                 createPuzzle(solution, board, isGiven, emptyTarget);
-                std::memset(userNotes, 0, sizeof(userNotes));
-                initNotesFromBoard(board, solverNotes);
-                notesMode = false;
 
                 selectedRow = -1; selectedCol = -1;
                 errorRow = -1;    errorCol = -1;
@@ -130,7 +123,6 @@ int main()
         else
         {
             handleGameInput(board, solution, isGiven,
-                            userNotes, solverNotes, notesMode,
                             selectedRow, selectedCol,
                             errorRow, errorCol,
                             hintRow, hintCol,
@@ -143,7 +135,7 @@ int main()
                             controlsOrigin);
         }
 
-        // --- Render ---
+        // --- Step 2: Render Frame (back-to-front per PRD Section 7.4) ---
         BeginDrawing();
 
         if (screenState == START)
@@ -158,27 +150,24 @@ int main()
         {
             ClearBackground(COLOR_BACKGROUND);
 
-            drawTopHeaderBar(playerName, countEmptyCells(board), moveCount, hintCount, stepCount, uiFont);
+            drawTopHeaderBar(playerName, countEmptyCells(board), moveCount, hintCount, uiFont);
 
-            // White card fill behind the 9x9 board before drawing cell highlights
             DrawRectangleRounded(BOARD_CARD, 0.04f, 12, COLOR_CARD);
-
             drawBoardHighlightsAndCells(board, isGiven, selectedRow, selectedCol,
                                         errorRow, errorCol, hintRow, hintCol, uiFont);
-            drawBoardNotes(board, userNotes, uiFont);
             drawBoardGridAndLabels(GRID_X, GRID_Y, CELL_SIZE, uiFont);
 
+            drawNumberPadAndActions(controlsOrigin, GetMousePosition(), uiFont);
             drawFeedbackToast(toastBounds, feedbackMsg, feedbackIsError, uiFont);
-            drawNumberPadAndActions(controlsOrigin, GetMousePosition(), notesMode, uiFont);
             drawSolverLogPanel(solverLogBounds, solverLog, logScrollOffset, uiFont);
 
-            drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, stepCount, uiFont);
+            drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, uiFont);
         }
 
         EndDrawing();
     }
 
-    // 4. Clean shutdown
+    // 3. Clean shutdown
     shutdownAppWindow(uiFont);
     return 0;
 }

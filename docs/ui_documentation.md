@@ -84,7 +84,7 @@ Defines all shared constants (`const`, `#define`, `enum`) so every UI module use
 - **Purpose:** Draws a rounded text input field with a placeholder when empty, primary blue border when focused, and a blinking vertical caret.
 
 ### `drawNumberPadAndActions(panelOrigin, mousePos, font)`
-- **Purpose:** Draws the right-hand controls card containing a 3×3 digit pad (`1–9`) and 6 action buttons: **Erase**, **Hint**, **Next Step**, **Auto-Solve**, **New Game**, and **Exit**.
+- **Purpose:** Draws the right-hand controls card containing a 3×3 digit pad (`1–9`) and the 4 PRD action buttons: **Erase**, **Hint**, **Next Logical Step**, and **Auto-Solve Steps**.
 
 ### `handleStartScreenInput(playerName, customText, selectedDiff, activeField, emptyTarget, screenState, errMsg)`
 - **Purpose:** Processes mouse clicks on the text boxes and difficulty pills, `Tab` focus switching, character typing/backspace, and **Start Game** / `Enter` submission.
@@ -104,7 +104,7 @@ Defines all shared constants (`const`, `#define`, `enum`) so every UI module use
 ## 6. [`src/ui/ui_header_modals.cpp`](../src/ui/ui_header_modals.cpp) — Header Bar & Modals
 
 ### `drawTopHeaderBar(playerName, emptyLeft, moveCount, hintCount, font)`
-- **Purpose:** Renders the top bar displaying the active player's name on the left and live `Empty`, `Moves`, and `Hints` counters on the right.
+- **Purpose:** Renders the top header bar displaying the app title and active player's name on the left, live `Empty`, `Moves`, and `Hints` counters in the center-right, and **New Game** and **Exit** buttons on the right.
 
 ### `drawVictoryAndExitModals(screenState, playerName, moveCount, hintCount, font)`
 - **Purpose:** Renders a dimmed full-screen overlay and centered dialog card for:

@@ -15,7 +15,7 @@
  *   - "ui_theme.h"
  *   - <string>
  *
- * Functions to Declare Here:
+ * Functions Declared Here:
  *   1. drawBoardHighlightsAndCells(const board[9][9], const isGiven[9][9], selectedRow, selectedCol, errorRow, errorCol, hintRow, hintCol, font by value) -> void
  *   2. drawFeedbackToast(bounds, feedbackMsg, isError, font by value) -> void
  */
@@ -27,8 +27,5 @@ void drawBoardHighlightsAndCells(const int board[9][9], const bool isGiven[9][9]
                                  Font font);
 
 void drawFeedbackToast(Rectangle bounds, std::string feedbackMsg, bool isError, Font font);
-
-// Draws the 3x3 candidate notes (digits 1-9) inside each empty cell.
-void drawBoardNotes(const int board[9][9], const int notes[9][9], Font font);
 
 #endif
